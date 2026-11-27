@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { studioLight } from './cdut-lighting'
 import { at, center, mapPoint, type P, type Ring } from './cdut-layout'
-import { byId } from './cdut-guide'
+import { byId, venues } from './cdut-guide'
 export type Pt3 = [number, number, number] // survey x, elevation above grade in 1/115 units, survey y
 type Surface = { p: number[]; c: number[]; uv: number[]; info: number[] }
 type Stamp = { m: T.Matrix4; c: T.Color; info: number[] }
@@ -31,14 +31,23 @@ export class Kit {
   surfaces = new Map<string, Surface>()
   stamps = new Map<string, Stamp[]>()
   meshes: T.Mesh[] = []
-  decals: { mesh: T.Mesh; owner: string }[] = []
+  inscriptions: {
+    x: number
+    z: number
+    y: number
+    w: number
+    h: number
+    a: number
+    tag: number
+    paint: (ctx: CanvasRenderingContext2D) => void
+  }[] = []
   solids = new Map<string, T.BufferGeometry>()
   material = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
   instanceMaterial = new T.MeshLambertMaterial()
   dusk = { value: 0 }
   clay = { value: 0 }
   clock = { value: 0 }
-  states = { value: new Float32Array(32) }
+  states = { value: new Float32Array(venues.length + 1) }
   owned = new Set<T.BufferGeometry>()
   materials = new Set<T.Material>()
   textures = new Set<T.Texture>()
@@ -68,11 +77,11 @@ export class Kit {
           '#include <begin_vertex>\nvInfo=aInfo; vGrid=uv;',
         )
       s.fragmentShader =
-        'uniform float uTw,uClay,uTime; uniform float uVisit[32]; varying vec4 vInfo; varying vec2 vGrid;\n' +
+        `uniform float uTw,uClay,uTime; uniform float uVisit[${this.states.value.length}]; varying vec4 vInfo; varying vec2 vGrid;\n` +
         studioLight(s.fragmentShader).replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-    int owner=clamp(int(vInfo.x+.5),0,31);
+    int owner=clamp(int(vInfo.x+.5),0,${venues.length});
     float state=uVisit[owner]; float neutral=uClay*float(state<1.5 && vInfo.x>=0.);
     vec3 pigment=diffuseColor.rgb; float emission=0.; float relief=1.;
     if(vInfo.y>.5 && vInfo.y<4.5){
@@ -202,17 +211,7 @@ export class Kit {
     if (!this.stamps.has(k)) this.stamps.set(k, [])
     this.stamps.get(k)!.push({ m: mat, c: color(hex), info: [this.tag, kind, 0, 0] })
   }
-  box(
-    x: number,
-    z: number,
-    base: number,
-    w: number,
-    h: number,
-    d: number,
-    hex: string,
-    a = 0,
-    kind = 0,
-  ) {
+  box(x: number, z: number, base: number, w: number, h: number, d: number, hex: string, a = 0, kind = 0) {
     this.stamp('box', x, z, base + h / 2, w, h, d, hex, a, kind)
   }
   cyl(
@@ -277,44 +276,108 @@ export class Kit {
     bg: string,
     ink: string,
   ) {
+    this.inscribe(x, z, y, w, h, a, (ctx) => {
+      ctx.scale(1, 512 / 160)
+      ctx.fillStyle = bg
+      ctx.fillRect(0, 0, 1024, 160)
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillStyle = ink
+      ctx.font = 'bold ' + (label.length > 14 ? '51px sans-serif' : '105px "Noto Serif CJK SC",serif')
+      ctx.fillText(label, 512, 83, 990)
+    })
+  }
+  inscribe(
+    x: number,
+    z: number,
+    y: number,
+    w: number,
+    h: number,
+    a: number,
+    paint: (ctx: CanvasRenderingContext2D) => void,
+  ) {
+    this.inscriptions.push({ x, z, y, w, h, a, tag: this.tag, paint })
+  }
+  private finishInscriptions() {
+    // One texture, one mesh and one stable shader for every sign in the atlas.
+    const list = this.inscriptions,
+      cols = 4,
+      rows = Math.ceil(list.length / cols)
     const c = document.createElement('canvas')
-    c.width = 1024
-    c.height = 160
-    const ctx = c.getContext('2d')!
-    ctx.fillStyle = bg
-    ctx.fillRect(0, 0, 1024, 160)
-    ctx.fillStyle = ink
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.font = 'bold ' + (label.length > 14 ? '51px sans-serif' : '105px "Noto Serif CJK SC",serif')
-    ctx.fillText(label, 512, 83, 990)
+    c.width = cols * 1024
+    c.height = rows * 512
+    const ctx = c.getContext('2d')!,
+      p: number[] = [],
+      uv: number[] = [],
+      tags: number[] = []
+    list.forEach(({ x, z, y, w, h, a, tag, paint }, i) => {
+      const col = i % cols,
+        row = Math.floor(i / cols)
+      ctx.save()
+      // Leave an unpainted gutter around each cell: minified blue plaques
+      // must not bleed a blue rule under lettering in the adjacent row.
+      ctx.translate(col * 1024 + 32, row * 512 + 32)
+      ctx.scale(960 / 1024, 448 / 512)
+      ctx.beginPath()
+      ctx.rect(0, 0, 1024, 512)
+      ctx.clip()
+      paint(ctx)
+      ctx.restore()
+      for (const [u, v] of [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 0],
+        [1, 1],
+        [0, 1],
+      ]) {
+        const q = at(x, z, a, (u - 0.5) * w, 0)
+        p.push(...V(xyz(q, y + (v - 0.5) * h)).toArray())
+        uv.push(
+          (col * 1024 + 32.5 + u * 959) / c.width,
+          1 - (row * 512 + 32.5 + (1 - v) * 447) / c.height,
+        )
+        tags.push(tag)
+      }
+    })
     const tex = new T.CanvasTexture(c)
     tex.colorSpace = T.SRGBColorSpace
     tex.anisotropy = 4
     this.textures.add(tex)
-    const mat = new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide })
+    const mat = new T.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -2,
+    })
+    mat.forceSinglePass = true
     this.materials.add(mat)
-    const tag = this.tag
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uClay: this.clay, uVisit: this.states, uTag: { value: tag } })
+      Object.assign(s.uniforms, { uClay: this.clay, uVisit: this.states })
+      s.vertexShader =
+        'attribute float aTag; varying float vTag;\n' +
+        s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTag=aTag;')
       s.fragmentShader =
-        'uniform float uClay,uVisit[32]; uniform int uTag;\n' +
+        `uniform float uClay,uVisit[${this.states.value.length}]; varying float vTag;\n` +
         s.fragmentShader.replace(
           '#include <map_fragment>',
           `#include <map_fragment>
-    if(uClay>.5 && uVisit[uTag]<1.5)diffuseColor.rgb=mix(vec3(.82,.80,.75),vec3(.30,.58,.49),step(.5,uVisit[uTag]));`,
+          if(uClay>.5 && uVisit[int(vTag+.5)]<1.5)diffuseColor.rgb=mix(vec3(.82,.80,.75),vec3(.30,.58,.49),step(.5,uVisit[int(vTag+.5)]));`,
         )
     }
-    const geo = new T.PlaneGeometry(w / 115, h / 115)
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(p, 3))
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    geo.setAttribute('aTag', new T.Float32BufferAttribute(tags, 1))
     this.owned.add(geo)
-    const mesh = new T.Mesh(geo, mat)
-    mesh.position.copy(V([x, y, z]))
-    mesh.rotation.y = -a
-    mesh.userData.owner = this.owner
-    this.group.add(mesh)
-    this.decals.push({ mesh, owner: this.owner })
+    this.group.add(new T.Mesh(geo, mat))
+    list.length = 0
   }
   finish() {
+    this.finishInscriptions()
     for (const [key, s] of this.surfaces) {
       const g = new T.BufferGeometry()
       for (const [name, arr, n] of [

@@ -1,6 +1,7 @@
 {
   "executable": "/usr/bin/google-chrome",
-  "renderer": "ANGLE / SwiftShader, WebGL2",
+  "chrome": "154.0.8037.57",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "previewBase": "/cdut-3d/",
   "desktopCSSViewport": [
     1440,
@@ -10,50 +11,85 @@
     390,
     844
   ],
+  "mobileDPR": 2,
+  "before": {
+    "calls": 98,
+    "triangles": 170116,
+    "programs": 6,
+    "geometries": 98,
+    "textures": 7,
+    "compiles": 12,
+    "links": 6,
+    "labels": 30
+  },
   "normal": {
     "steady": {
-      "calls": 98,
-      "triangles": 170116,
+      "calls": 93,
+      "triangles": 179558,
       "programs": 6,
-      "geometries": 98,
-      "textures": 7,
+      "geometries": 93,
+      "textures": 3,
       "compiles": 12,
       "links": 6
     },
     "allVisited": {
-      "calls": 98,
-      "triangles": 170116,
+      "calls": 93,
+      "triangles": 179558,
       "programs": 6,
-      "geometries": 98,
-      "textures": 7,
+      "geometries": 93,
+      "textures": 3,
       "compiles": 12,
       "links": 6
     }
   },
   "footprint": {
     "steady": {
-      "calls": 98,
-      "triangles": 170116,
+      "calls": 93,
+      "triangles": 179558,
       "programs": 6,
-      "geometries": 98,
-      "textures": 7,
+      "geometries": 93,
+      "textures": 3,
+      "compiles": 12,
+      "links": 6
+    },
+    "celadon": {
+      "calls": 93,
+      "triangles": 179558,
+      "programs": 6,
+      "geometries": 93,
+      "textures": 3,
       "compiles": 12,
       "links": 6
     },
     "allFlags": {
-      "calls": 102,
-      "triangles": 174556,
+      "calls": 97,
+      "triangles": 184590,
       "programs": 6,
-      "geometries": 102,
-      "textures": 7,
+      "geometries": 97,
+      "textures": 3,
       "compiles": 12,
       "links": 6
     }
   },
+  "flagIncrement": 4,
+  "shaderRecompiles": 0,
+  "programRelinks": 0,
+  "flagIntersections": {
+    "seated": 34,
+    "missed": [],
+    "flags": 34,
+    "pointLights": 8,
+    "shadowPointLights": 0
+  },
+  "framebufferSamples": {
+    "plaster": "28219353",
+    "celadon": "5d0480bf",
+    "plasterAgain": "28219353"
+  },
   "released": {
-    "calls": 102,
-    "triangles": 174556,
-    "programs": 2,
+    "calls": 93,
+    "triangles": 179558,
+    "programs": 0,
     "geometries": 0,
     "textures": 0
   },
@@ -62,266 +98,252 @@
     "shrubs": 210,
     "collisions": 0
   },
+  "gateAudit": {
+    "gates": 7,
+    "landmarkGates": 5,
+    "buildingCollisions": 0,
+    "uniquePlates": 34
+  },
   "labelAudit": {
-    "labels": 30,
+    "labels": 34,
     "overlaps": 0,
     "dots": 0,
     "clips": 0
   },
+  "desktopOverflow": 0,
+  "mobileOverflow": 0,
+  "consoleErrors": [],
+  "pageErrors": [],
   "screenshots": [
     {
       "file": "01-cdut-day-overview-1440.png",
       "width": 1440,
       "height": 900,
-      "sha256": "efbf384bfea911ca8c3e83f656132fabfda145e65628b6c0fb7e3c27efb92750"
+      "sha256": "d43c9270bcb90e106712893c1e8bba164130fd31226aa7a340492b71d1778b16",
+      "capture": "gate upgrade"
     },
     {
       "file": "02-cdut-twilight-fullscreen-1440.png",
       "width": 1440,
       "height": 900,
-      "sha256": "8c1f0256ef5296e04154bbc842f6dafd2484fd1b548844434a6e388a7743d679"
+      "sha256": "63b0212820f519ac45e22a61045b328f6eac72bf482b869ef99c404032475597",
+      "capture": "gate upgrade"
     },
     {
       "file": "03-cdut-closeup-museum-1440.png",
       "width": 1440,
       "height": 900,
-      "sha256": "c37303aa7991d342d2ccc8385a3a8545361f58c99f5afb1c467ac2317e135e60"
+      "sha256": "c37303aa7991d342d2ccc8385a3a8545361f58c99f5afb1c467ac2317e135e60",
+      "capture": "retained baseline"
     },
     {
       "file": "04-cdut-closeup-yanhu-waterlib-1440.png",
       "width": 1440,
       "height": 900,
-      "sha256": "230c8edeb02822c7a3d4f0ad2e0fbbd8e7f569d24be963c023bc1070a87ca9c7"
+      "sha256": "230c8edeb02822c7a3d4f0ad2e0fbbd8e7f569d24be963c023bc1070a87ca9c7",
+      "capture": "retained baseline"
     },
     {
       "file": "05-cdut-plan-eastring-1440.png",
       "width": 1440,
       "height": 900,
-      "sha256": "b2e33799311e32065aed3a8a178cddc5fc891eb80b8b29d0ada2d9da09f190ec"
+      "sha256": "cbcc5f5398cab2cd4af1abe33d53f74e09878710cc3901e7c3a1ebc2d194599b",
+      "capture": "gate upgrade"
     },
     {
       "file": "06-cdut-sandbox-clay-1440.png",
       "width": 1440,
       "height": 900,
-      "sha256": "964f9a102d65fe15c8c666e1872b5d662bbe40bc50e75eee8ec2def73da18ee8"
+      "sha256": "af9adca81d8b7778bca522ca8f091b7f232b0e67748d36c4c856501d08226a68",
+      "capture": "gate upgrade"
     },
     {
       "file": "07-cdut-mobile-390.png",
       "width": 780,
       "height": 1688,
-      "sha256": "757078e5b09ab2b9c5631369fabd4c46a0c5b53470287d4466d4d8799dc7d32a"
+      "sha256": "2f70aa6fdfe3c58af0d6ad61e4ebfb780411c79629dd5a0d210707b85667024f",
+      "capture": "gate upgrade"
+    },
+    {
+      "file": "08-cdut-gates-west-middle-1440.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "f489cbe04a1248ec3a2db8ccd0a135f31e0c5463e80b877f9807481fbb482e45",
+      "capture": "gate upgrade"
+    },
+    {
+      "file": "09-cdut-gates-east-south-1440.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "d882eec44a67c266a9410bc923e2905286811863a61f96685d6b51a2d01ec164",
+      "capture": "gate upgrade"
+    },
+    {
+      "file": "10-cdut-perimeter-register.png",
+      "width": 1480,
+      "height": 1242,
+      "sha256": "5b4694142eed6acb5904492db8b3ecead7f4552e93e586601fffbd09645aca52",
+      "capture": "composite of seven model-view crops"
     }
   ],
   "runs": {
-    "clay": {
-      "chrome": "154.0.8037.57",
-      "desktopOverflow": 0,
-      "planting": {
-        "trees": 104,
-        "shrubs": 210,
-        "collisions": 0
-      },
-      "sandboxExample": {
-        "lit": 8,
-        "planned": 4,
-        "plaster": 18
-      },
-      "afterInteraction": {
-        "calls": 102,
-        "triangles": 171300,
-        "programs": 6,
-        "geometries": 102,
-        "textures": 7,
-        "compiles": 12,
-        "links": 6
-      },
-      "sandboxReleased": {
-        "calls": 102,
-        "triangles": 171300,
-        "programs": 2,
-        "geometries": 0,
-        "textures": 0
-      },
-      "persisted": true,
-      "consoleErrors": [],
-      "pageErrors": [],
-      "failedRequests": [],
-      "httpErrors": []
-    },
-    "metrics": {
-      "chrome": "154.0.8037.57",
-      "desktopOverflow": 0,
-      "planting": {
-        "trees": 104,
-        "shrubs": 210,
-        "collisions": 0
-      },
-      "normal": {
-        "steady": {
-          "calls": 98,
-          "triangles": 170116,
-          "programs": 6,
-          "geometries": 98,
-          "textures": 7,
-          "compiles": 12,
-          "links": 6
-        },
-        "allVisited": {
-          "calls": 98,
-          "triangles": 170116,
-          "programs": 6,
-          "geometries": 98,
-          "textures": 7,
-          "compiles": 12,
-          "links": 6
-        }
-      },
-      "footprint": {
-        "steady": {
-          "calls": 98,
-          "triangles": 170116,
-          "programs": 6,
-          "geometries": 98,
-          "textures": 7,
-          "compiles": 12,
-          "links": 6
-        },
-        "allFlags": {
-          "calls": 102,
-          "triangles": 174556,
-          "programs": 6,
-          "geometries": 102,
-          "textures": 7,
-          "compiles": 12,
-          "links": 6
-        }
-      },
-      "plasterRoundTripIdentical": true,
+    "desktop": {
       "released": {
-        "calls": 98,
-        "triangles": 170116,
-        "programs": 2,
+        "calls": 19,
+        "triangles": 51237,
+        "programs": 0,
         "geometries": 0,
         "textures": 0
       },
-      "consoleErrors": [],
-      "pageErrors": [],
-      "failedRequests": [],
-      "httpErrors": []
-    },
-    "closeups": {
+      "overflow": 0,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedRequests": [],
+        "httpErrors": []
+      },
+      "bundle": "/cdut-3d/assets/index-CIZ3dHW0.js",
       "chrome": "154.0.8037.57",
-      "desktopOverflow": 0,
-      "planting": {
-        "trees": 104,
-        "shrubs": 210,
-        "collisions": 0
-      },
-      "released": {
-        "calls": 38,
-        "triangles": 92715,
-        "programs": 2,
-        "geometries": 0,
-        "textures": 0
-      },
-      "consoleErrors": [],
-      "pageErrors": [],
-      "failedRequests": [],
-      "httpErrors": []
+      "presetRows": 1
     },
     "mobile": {
+      "bundle": "/cdut-3d/assets/index-CIZ3dHW0.js",
       "chrome": "154.0.8037.57",
+      "overflow": 0,
+      "presetRows": 1,
       "planting": {
         "trees": 104,
         "shrubs": 210,
         "collisions": 0
       },
-      "mobileOverflow": 0,
-      "mobileDPR": 2,
-      "mobileReleased": {
-        "calls": 98,
-        "triangles": 170116,
-        "programs": 2,
+      "initialShaders": {
+        "compiles": 12,
+        "links": 6
+      },
+      "dpr": 2,
+      "finalShaders": {
+        "compiles": 12,
+        "links": 6
+      },
+      "released": {
+        "calls": 18,
+        "triangles": 37000,
+        "programs": 0,
         "geometries": 0,
         "textures": 0
       },
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedRequests": [],
+        "httpErrors": []
+      }
+    },
+    "gateViews": [
+      "westGate",
+      "middleGate",
+      "eastGate",
+      "backGate",
+      "southGate",
+      "northGate1",
+      "southwestGate1"
+    ],
+    "blueprint": {
+      "gateSymbols": 7,
+      "labels": 34,
+      "selected": "eastLib"
+    },
+    "visitJournal": {
+      "stateCreatedWithUI": {
+        "museum": 2,
+        "yanLake": 0,
+        "waterLib": 1,
+        "westGate": 2,
+        "lingnan": 0,
+        "dongfengCanal": 0,
+        "eastLib": 2,
+        "eastFirstTeach": 0,
+        "soviet": 0,
+        "sixthTeach": 0,
+        "adminWings": 0,
+        "ninthTeach": 0,
+        "sklgp": 0,
+        "artsDrum": 0,
+        "media": 0,
+        "business": 0,
+        "ecology": 0,
+        "eastLawn": 0,
+        "westTrack": 0,
+        "camphorTrack": 0,
+        "ginkgoCourts": 0,
+        "ringLawn": 0,
+        "camphorDorm": 0,
+        "gongtongDorm": 0,
+        "songlinDorm": 0,
+        "ginkgoDorm": 0,
+        "furongDorm": 0,
+        "banyanDorm": 0,
+        "southDorm": 0,
+        "northDorm": 0,
+        "middleGate": 2,
+        "eastGate": 2,
+        "backGate": 1,
+        "southGate": 1
+      },
+      "reloadedInFinalBuild": true
+    },
+    "fallback": {
       "svgFallback": true,
-      "consoleErrors": [],
-      "pageErrors": [],
-      "failedRequests": [],
-      "httpErrors": []
+      "blueprintLabels": 34,
+      "gates": 7,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "httpErrors": [],
+        "failedRequests": []
+      }
     },
-    "plan": {
-      "chrome": "154.0.8037.57",
-      "desktopOverflow": 0,
-      "planting": {
-        "trees": 104,
-        "shrubs": 210,
-        "collisions": 0
+    "fullViewportCaptures": {
+      "westGate": {
+        "mode": "model",
+        "shot": "westGate",
+        "selected": "02\n西大门",
+        "plate": "-45.375704000000006 -13.830320726813252 90.75140800000001 24.33573619966939",
+        "labelCount": 0,
+        "rows": 1,
+        "overflow": 0
       },
-      "released": {
-        "calls": 56,
-        "triangles": 100618,
-        "programs": 2,
-        "geometries": 0,
-        "textures": 0
+      "eastGate": {
+        "mode": "model",
+        "shot": "eastGate",
+        "selected": "03\n东大门",
+        "plate": "-21.005063 -8.856126 42.01012600000001 15.554051999999999",
+        "labelCount": 0,
+        "rows": 1,
+        "overflow": 0
       },
-      "consoleErrors": [],
-      "pageErrors": [],
-      "failedRequests": [],
-      "httpErrors": []
-    },
-    "final": {
-      "quickViewTargets": [
-        "all",
-        "museum",
-        "waterLib",
-        "eastLib",
-        "eastFirstTeach",
-        "soviet",
-        "ninthTeach",
-        "overhead",
-        "dongfengCanal"
-      ],
-      "zoomAndReset": true,
-      "initial": {
-        "calls": 98,
-        "triangles": 170116,
-        "programs": 6,
-        "geometries": 98,
-        "textures": 7,
-        "compiles": 12,
-        "links": 6
+      "plan": {
+        "mode": "plan",
+        "shot": "eastLib",
+        "labelCount": 34,
+        "gateCount": 7,
+        "canvas": [
+          214,
+          156
+        ],
+        "rows": 1,
+        "overflow": 0
       },
-      "plaster": {
-        "calls": 98,
-        "triangles": 170116,
-        "programs": 6,
-        "geometries": 98,
-        "textures": 7,
-        "compiles": 12,
-        "links": 6
-      },
-      "allFlags": {
-        "calls": 102,
-        "triangles": 174556,
-        "programs": 6,
-        "geometries": 102,
-        "textures": 7,
-        "compiles": 12,
-        "links": 6
-      },
-      "released": {
-        "calls": 102,
-        "triangles": 174556,
-        "programs": 2,
-        "geometries": 0,
-        "textures": 0
-      },
-      "consoleErrors": [],
-      "pageErrors": [],
-      "failedRequests": [],
-      "httpErrors": []
+      "clay": {
+        "mode": "clay",
+        "shot": "all",
+        "selected": "01\n全景",
+        "plate": "-45.375704000000006 -13.830320726813252 90.75140800000001 24.33573619966939",
+        "labelCount": 0,
+        "rows": 1,
+        "overflow": 0
+      }
     }
-  }
+  },
+  "method": "Production build served from /cdut-3d/. WebGL counters were collected in an unpaced Chrome run; viewport, interaction and image evidence were collected in separate sessions. Some capture attempts were interrupted under host memory pressure and retried. Error counts describe the completed verification runs."
 }

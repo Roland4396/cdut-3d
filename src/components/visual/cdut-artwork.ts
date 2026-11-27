@@ -8,19 +8,45 @@ import {
   center,
   circle,
   triangle,
+  ringLawn,
+  rectangle,
 } from './cdut-layout'
+import { gates, gateById, gatePoint, type Gate, type Vertex } from './cdut-gates'
 import { byId } from './cdut-guide'
 export const pts = (p: Ring) => p.map((q) => q.join(',')).join(' ')
 export const path = (r: Ring) => 'M' + r.map((p) => p.join(' ')).join('L') + 'Z'
 export const masses = [
-  ...survey.buildings.map((b) => ({
-    id: buildingOwner(b),
-    r: b.pts,
-    holes: [] as Ring[],
-    h: (+b.lv || 4) * 10,
-    cx: b.cx,
-    cy: b.cy,
-  })),
+  ...survey.buildings
+    .filter((b) => buildingOwner(b) !== 'westGate')
+    .map((b) => ({
+      id: buildingOwner(b),
+      r: b.pts,
+      holes: [] as Ring[],
+      h: (+b.lv || 4) * 10,
+      cx: b.cx,
+      cy: b.cy,
+    })),
+  ...gates.flatMap((g) =>
+    g.parts.flatMap((p) =>
+      p.kind === 'box' && p.plan
+        ? [
+            {
+              id: g.id,
+              r: [
+                [-1, -1],
+                [1, -1],
+                [1, 1],
+                [-1, 1],
+              ].map(([u, v]) => gatePoint(g, p.u + (u * p.w) / 2, p.v + (v * p.d) / 2)),
+              holes: [] as Ring[],
+              h: p.y + p.h,
+              cx: g.point[0],
+              cy: g.point[1],
+            },
+          ]
+        : [],
+    ),
+  ),
   ...survey.relations
     .filter((r) => r.id !== 17922125)
     .map((r) => ({
@@ -32,13 +58,143 @@ export const masses = [
       cy: r.cy,
     })),
 ]
-export type Face = { p: string; fill: string; cut?: string }
+export type Face = { p: string; fill: string; cut?: string; line?: number }
 const pr = (x: number, y: number, z: number): P => [0.88 * x - 0.59 * z, 0.3 * x + 0.44 * z - y]
 function hex(n: number) {
   return n.toString(16).padStart(2, '0')
 }
 const tone = (n: number) => '#' + hex(211 - n) + hex(220 - n) + hex(195 - n)
+/** Exterior axon, not a generic extrusion of the apron. Work in the surveyor's
+ * gate frame so the inscribed side always faces the reader, including East. */
+function gatePlate(g: Gate) {
+  const faces: { depth: number; f: Face }[] = [],
+    points: P[] = []
+  const pr = ([x, y, z]: Vertex): P => [0.965 * x - 0.26 * z, 0.126 * x + 0.465 * z - 0.875 * y]
+  function draw(poly: Vertex[], c: string, shade: number, line: number, behind = false) {
+    const rgb = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
+    // Two-ink lithograph, retaining the distinguishing tones of stone and metal.
+    const mean = 0.27 * rgb[0] + 0.57 * rgb[1] + 0.16 * rgb[2]
+    const fill =
+      '#' +
+      [0.96, 1.035, 0.92]
+        .map((t, i) => hex(Math.min(250, Math.round((mean * 0.69 + rgb[i] * 0.31) * shade * t))))
+        .join('')
+    const q = poly.map(pr)
+    points.push(...q)
+    faces.push({
+      depth: behind
+        ? -100
+        : poly.reduce((d, [x, y, z]) => d + 0.26 * x + 0.56 * y + 0.965 * z, 0) / poly.length,
+      f: { p: pts(q), fill, line },
+    })
+  }
+  const W = g.width * 0.5,
+    D = g.depth * 0.38
+  draw(
+    [
+      [-W, 0, -D],
+      [W, 0, -D],
+      [W, 0, D],
+      [-W, 0, D],
+    ],
+    '#c7c9af',
+    0.92,
+    0.16,
+    true,
+  )
+  for (const p of g.parts) {
+    if (p.kind === 'box') {
+      const l = p.u - p.w / 2,
+        r = p.u + p.w / 2,
+        b = p.v - p.d / 2,
+        f = p.v + p.d / 2,
+        y = p.y,
+        h = y + p.h
+      const line = Math.min(0.095, p.w * 0.13, p.h * 0.14)
+      draw(
+        [
+          [r, y, b],
+          [r, y, f],
+          [r, h, f],
+          [r, h, b],
+        ],
+        p.c,
+        0.77,
+        line,
+      )
+      draw(
+        [
+          [l, y, f],
+          [r, y, f],
+          [r, h, f],
+          [l, h, f],
+        ],
+        p.c,
+        0.96,
+        line,
+      )
+      draw(
+        [
+          [l, h, b],
+          [r, h, b],
+          [r, h, f],
+          [l, h, f],
+        ],
+        p.c,
+        1.15,
+        line,
+      )
+    } else if (p.kind === 'face') draw(p.pts, p.c, 1, 0.035)
+    else if (p.kind === 'bar') {
+      const [x, y, z] = p.a,
+        [u, h, v] = p.b,
+        t = p.width / 2
+      draw(
+        [
+          [x - t, y, z],
+          [u - t, h, v],
+          [u + t, h, v],
+          [x + t, y, z],
+        ],
+        p.c,
+        0.92,
+        0.03,
+      )
+    } else {
+      const board = (u: number, v: number, y: number, w: number, h: number, c: string) =>
+        draw(
+          [
+            [u - w / 2, y - h / 2, v],
+            [u + w / 2, y - h / 2, v],
+            [u + w / 2, y + h / 2, v],
+            [u - w / 2, y + h / 2, v],
+          ],
+          c,
+          1,
+          0.025,
+        )
+      if (p.key === 'monolith')
+        for (let i = 0; i < 6; i++) board(p.u, p.v, p.y + (i - 2.5) * 0.48, 0.22, 0.3, '#a74832')
+      else if (['south', 'north', 'back', 'east'].includes(p.key))
+        board(p.u, p.v, p.y, p.w, p.h, '#385970')
+      else
+        for (let i = 0; i < 6; i++)
+          board(p.u + (p.w * (i - 2.5)) / 6, p.v, p.y, p.w * 0.087, p.h * 0.37, '#a68e58')
+    }
+  }
+  const xs = points.map((p) => p[0]),
+    ys = points.map((p) => p[1]),
+    x = Math.min(...xs),
+    y = Math.min(...ys),
+    w = Math.max(...xs) - x,
+    h = Math.max(...ys) - y
+  return {
+    faces: faces.sort((a, b) => a.depth - b.depth).map((x) => x.f),
+    viewBox: [x - w * 0.035, y - h * 0.09, w * 1.07, h * 1.18].join(' '),
+  }
+}
 export function plates(id: string, full = false) {
+  if (!full && gateById[id]) return gatePlate(gateById[id]!)
   const v = byId[id]
   let set = full ? masses : masses.filter((m) => m.id === id)
   if (!full && ['westTrack', 'camphorTrack', 'ginkgoCourts', 'songlinDorm'].includes(id)) {
@@ -61,7 +217,10 @@ export function plates(id: string, full = false) {
           ? triangle
           : id === 'lingnan'
             ? circle(...v.point, 12, 8)
-            : circle(...v.point, 39)
+            : id === 'ringLawn'
+              ? ringLawn
+              : undefined
+    if (!r) throw new Error('Missing architectural plate: ' + id)
     set = [{ id, r, holes: [], h: 3, cx: v.point[0], cy: v.point[1] }]
   }
   const faces: Face[] = [],
@@ -130,6 +289,27 @@ export function plates(id: string, full = false) {
       cleft ? '#75958A' : undefined,
       m.holes,
     )
+  }
+  if (!full && id === 'eastLawn') {
+    solid(rectangle(346, 1025, 9, 7), 5, 3, false, '#737860')
+    solid(rectangle(346, 1025, 7.4, 5.4), 12, 5, false, '#4e5b46')
+    for (let i = 0; i < 3; i++) {
+      const x = 343.7 + i * 1.9,
+        h = 24 - i * 2.7
+      face(
+        [pr(x - 0.6, 12, 1025), pr(x + 0.6, 12, 1025), pr(x + 1.5, h, 1025), pr(x + 0.4, h, 1025)],
+        '#acb9ad',
+      )
+      face(
+        [
+          pr(x + 0.6, h - 3, 1025),
+          pr(x + 4, h + 2.8, 1024),
+          pr(x + 4.5, h + 2.7, 1024),
+          pr(x + 1, h - 3.6, 1025),
+        ],
+        '#bfc8ba',
+      )
+    }
   }
   if (!full && (id === 'lingnan' || id === 'yanLake')) {
     const [x, z] = v.point,

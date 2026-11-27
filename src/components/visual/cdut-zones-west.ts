@@ -113,44 +113,7 @@ function lake(k: Kit) {
     }
   }
 }
-function gate(k: Kit) {
-  k.owner = 'westGate'
-  const a = rad(69)
-  for (const [i, p] of (
-    [
-      [177, 1078],
-      [184, 1098],
-    ] as P[]
-  ).entries()) {
-    k.box(...p, 2, 8, 6, 9, '#5F5E5B', a)
-    k.box(...p, 8, 6.2, 19, 7.4, '#BEB3A4', a)
-    for (const s of [-1, 1]) {
-      const t = at(...p, a, 2.7 * s, 0)
-      k.box(...t, 8, 1, 20, 7.7, '#CFCDC4', a)
-    }
-    const t = at(...p, a, 0, 3.77)
-    k.box(...t, 9, 1.15, 17, 0.4, '#445554', a)
-    k.box(...p, 27, 9, 3.5, 10, '#ADA89E', a)
-    k.box(...p, 30.5, 10.5, 1.5, 11, '#C4BEB4', a)
-    const q = at(...p, a, 0, 5.05)
-    k.sign(
-      ...q,
-      28.8,
-      8.6,
-      2.6,
-      a,
-      i ? 'CHENGDU UNIVERSITY OF TECHNOLOGY' : '成都理工大学',
-      '#AAA194',
-      '#E9CE8F',
-    )
-  }
-  for (const p of [
-    [169, 1060],
-    [190, 1116],
-  ])
-    k.box(p[0], p[1], grade, 23, 5.5, 4, '#AEA295', a)
-  k.box(180.5, 1088, grade, 3.4, 4, 3.5, '#DDDCD4', a)
-  k.box(180.5, 1088, 5.5, 4.4, 1, 4.5, '#46627D', a)
+function sculptureLawn(k: Kit) {
   k.owner = 'eastLawn'
   k.cap(triangle, 3, '#85A366')
   k.strip(triangle, 3.5, 1.7, '#C1B9A7', true)
@@ -207,7 +170,7 @@ function ninth(k: Kit) {
 export function west(k: Kit) {
   lake(k)
   waterLibrary(k)
-  gate(k)
+  sculptureLawn(k)
   ninth(k)
   k.owner = 'adminWings'
   for (let i = 0; i < 3; i++) {

@@ -1,5 +1,7 @@
 # Chengdu campus maquette — implementation and audit
 
+> Historical 30-landmark baseline. For the subsequent seven-gate, 34-landmark upgrade, see the [perimeter register](docs/gate-survey.md) and [current browser results](docs/verification/metrics.json).
+
 ## Before → after
 
 **Before:** the checkout contained dependencies, Vite/TypeScript configuration, a stylesheet, a mood preference helper and three rendering utilities. The baseline `npm run build` passed type checking but failed in Vite: **“Could not resolve entry module \"index.html\".”** There was no mountable application or renderer. Baseline draw calls, shader counts and screenshot measurements are therefore **not applicable**, not zero.

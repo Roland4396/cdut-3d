@@ -208,7 +208,8 @@ onBeforeUnmount(() => {
       <main id="exhibit" class="exhibit">
         <div class="canvas-field" :class="{ closeup: byId[view] && mode !== 'plan' }">
           <div class="model-frame">
-            <Art v-if="!ready" full :focus="view" />
+            <Art v-if="fallback" full :focus="view" />
+            <span v-else-if="!ready" class="loading-model" role="status">正在铺设校园模型…</span>
             <div ref="host" class="webgl" aria-label="成都理工大学可旋转三维沙盘" role="img"></div>
             <span class="inset-caption" v-if="mode === 'plan'">
               <i />
@@ -229,11 +230,7 @@ onBeforeUnmount(() => {
             <div class="eyebrow">
               <i />
               {{
-                mode === 'plan'
-                  ? 'SURVEY DRAWING'
-                  : mode === 'clay'
-                    ? 'VISIT JOURNAL'
-                    : 'CAMPUS MAQUETTE'
+                mode === 'plan' ? 'SURVEY DRAWING' : mode === 'clay' ? 'VISIT JOURNAL' : 'CAMPUS MAQUETTE'
               }}
               <span>/</span>
               CHENGDU
@@ -297,7 +294,7 @@ onBeforeUnmount(() => {
               <i :class="'sw' + i" />
               {{ l }}
             </span>
-            <b>{{ num(lit) }} / 30</b>
+            <b>{{ num(lit) }} / {{ num(venues.length) }}</b>
           </div>
           <div class="map-key">
             <div class="compass">
@@ -419,7 +416,7 @@ onBeforeUnmount(() => {
               <h3>地标索引</h3>
               <span>
                 INDEX
-                <b>30</b>
+                <b>{{ venues.length }}</b>
               </span>
             </div>
             <div v-for="(g, i) in groups" :key="g" class="group">

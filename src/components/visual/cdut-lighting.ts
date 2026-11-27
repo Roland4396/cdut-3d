@@ -1,5 +1,5 @@
 /** Fixed exhibit rig: a hardware-filtered depth comparison per fragment. The
- * seven short-range lamps remain resident, but contribute no BRDF work in day.
+ * eight short-range lamps remain resident, but contribute no BRDF work in day.
  * There is no render-target switch or material replacement during a mood change. */
 export const shadowFilter = `
 #include <shadowmap_pars_fragment>

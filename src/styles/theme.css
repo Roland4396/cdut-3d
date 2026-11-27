@@ -221,6 +221,14 @@ button {
   inset: 78px 1% 18px;
   z-index: 0;
 }
+.loading-model {
+  position: absolute;
+  inset: 50% 0 auto;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
 .model-frame > .axon-art {
   position: absolute;
   width: 100%;
@@ -473,10 +481,14 @@ button {
 }
 .campus-view-switch {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b7c3b0 transparent;
   gap: 6px;
 }
 .campus-view-switch button {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1149,12 +1161,13 @@ footer em {
     margin-bottom: 10px;
   }
   .campus-view-switch {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    scroll-snap-type: x proximity;
     gap: 4px;
   }
   .campus-view-switch button {
-    padding: 6px 1px;
+    scroll-snap-align: start;
+    min-height: 34px;
+    padding: 6px 9px;
     justify-content: center;
     font-size: 11px;
     gap: 3px;

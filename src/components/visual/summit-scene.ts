@@ -6,6 +6,7 @@ gsap.ticker.lagSmoothing(0)
 import { buildCampus } from './cdut-campus'
 import { survey, mapPoint, type P } from './cdut-layout'
 import { byId, venues } from './cdut-guide'
+import { gateById, gatePoint, angle } from './cdut-gates'
 import { V, color } from './cdut-zone-kit'
 export type Pin = { id: string; x: number; y: number; reverse: boolean }
 export function createScene(
@@ -41,6 +42,10 @@ export function createScene(
     camera = new T.OrthographicCamera(-10, 10, 8, -8, 0.1, 150)
   const { k, planting } = buildCampus()
   scene.add(k.group)
+  // Own both the ordinary and instanced depth-program variants. Three's
+  // internal default shadow material otherwise survives renderer.dispose().
+  const depth = new T.MeshDepthMaterial()
+  k.meshes.forEach((mesh) => (mesh.customDepthMaterial = depth))
   const fill = new T.HemisphereLight(0xf6fbff, 0xb9bdb4, 1.63),
     sun = new T.DirectionalLight(0xfffaeb, 2.12)
   sun.position.set(-5, 12, 7)
@@ -54,16 +59,30 @@ export function createScene(
   const rim = new T.DirectionalLight(0xd5e6ef, 0.55)
   rim.position.set(6, 5, -8)
   scene.add(fill, sun, rim)
-  const lights = ['museum', 'waterLib', 'eastLib', 'lingnan', 'ninthTeach', 'westGate', 'sklgp'].map(
-    (id) => {
-      const v = byId[id],
-        l = new T.PointLight(0xffbd7a, 0, 2.6, 2)
-      l.position.copy(V([v.point[0] + 18, 37, v.point[1] + 18]))
-      l.castShadow = false
-      scene.add(l)
-      return l
-    },
-  )
+  const lights = [
+    'museum',
+    'waterLib',
+    'eastLib',
+    'lingnan',
+    'ninthTeach',
+    'westGate',
+    'middleGate',
+    'eastGate',
+  ].map((id) => {
+    const v = byId[id],
+      l = new T.PointLight(0xffbd7a, 0, 2.6, 2)
+    l.position.copy(V([v.point[0] + 18, 37, v.point[1] + 18]))
+    const gate = gateById[id]
+    if (gate) {
+      const [x, z] = gatePoint(gate, 0, 13)
+      l.position.copy(V([x, 18, z]))
+      l.distance = 0.72
+    }
+    l.userData.power = gate ? 0.042 : 0.85
+    l.castShadow = false
+    scene.add(l)
+    return l
+  })
   const shadow = new T.ShadowMaterial({ opacity: 0.17, depthWrite: false })
   shadow.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace('#include <shadowmap_pars_fragment>', shadowFilter)
@@ -77,7 +96,7 @@ export function createScene(
   controls.enableDamping = true
   controls.dampingFactor = 0.13
   controls.minZoom = 0.2
-  controls.maxZoom = 13
+  controls.maxZoom = 110
   controls.maxPolarAngle = Math.PI * 0.46
   controls.minPolarAngle = 0.007
   const flags: T.InstancedMesh[] = []
@@ -103,19 +122,21 @@ export function createScene(
     g.setAttribute(
       'aInfo',
       new T.InstancedBufferAttribute(
-        new Float32Array(30 * 4).map((_, j) => (j % 4 === 0 ? -1 : 0)),
+        new Float32Array(venues.length * 4).map((_, j) => (j % 4 === 0 ? -1 : 0)),
         4,
       ),
     )
-    const m = new T.InstancedMesh(g, k.instanceMaterial, 30)
+    const m = new T.InstancedMesh(g, k.instanceMaterial, venues.length)
     m.count = 0
     m.visible = false
     m.frustumCulled = false
     m.receiveShadow = true
-    for (let j = 0; j < 30; j++) m.setColorAt(j, color(['#705B35', '#A37C3C', '#E4AC4F', '#E4BF78'][i]))
+    for (let j = 0; j < venues.length; j++)
+      m.setColorAt(j, color(['#705B35', '#A37C3C', '#E4AC4F', '#E4BF78'][i]))
     flags.push(m)
     scene.add(m)
   }
+  const anchorMisses = new Set<string>()
   const roofAnchors = new Map<string, T.Vector3>()
   // The guide's nominal height is for framing. Seat a brass foot on the actual
   // roof (or bank/plaza for a landscape), accounting for sloped crowns and courts.
@@ -142,6 +163,7 @@ export function createScene(
       }
       if (found) break
     }
+    if (!found) anchorMisses.add(id)
     const p = found || V([v.point[0], v.h, v.point[1]])
     roofAnchors.set(id, p)
     return p
@@ -155,7 +177,7 @@ export function createScene(
         const pt = anchor(v.id),
           x = pt.x * 115 + 980,
           z = pt.z * 115 + 840,
-          y = pt.y * 115 + 0.15
+          y = pt.y * 115
         const parts = [
           [y + 1, 4, 2, 4],
           [y + 11, 1.3, 22, 1.3],
@@ -214,23 +236,44 @@ export function createScene(
     if (id === 'eastLib' || id === 'lingnan') dir.set(-0.89, 0.83, -1.03)
     if (id === 'museum') dir.set(1.04, 0.93, 0.51)
     if (id === 'waterLib' || id === 'yanLake') dir.set(0.94, 0.82, 0.4)
+    const gate = gateById[id]
+    if (gate) {
+      const a = angle(gate),
+        skew = id === 'westGate' ? -0.23 : id === 'backGate' ? -0.42 : 0.32
+      dir.set(
+        -Math.sin(a) + skew * Math.cos(a),
+        id === 'backGate' ? 0.92 : 0.52,
+        Math.cos(a) + skew * Math.sin(a),
+      )
+    }
     dir.normalize()
     const f = framing(dir)
     let target = f.target,
       span = f.span
-    if (v) {
-      let p: P = v.point
+    if (v || gate) {
+      let p: P = v?.point ?? gate!.point
       if (id === 'museum') p = [743, 485]
       if (id === 'waterLib' || id === 'yanLake') p = [566, 941]
       if (id === 'eastLib') p = [1380, 686]
-      target = V([p[0], v.h * 0.39, p[1]])
+      target = V([p[0], (v?.h ?? 6) * 0.39, p[1]])
       span =
-        ((id === 'museum' ? 261 : id === 'waterLib' || id === 'yanLake' ? 252 : v.span) / 115) *
+        ((id === 'museum' ? 261 : id === 'waterLib' || id === 'yanLake' ? 252 : (v?.span ?? 30)) / 115) *
         Math.max(1, 0.96 / (w / h))
+      if (gate) {
+        // West's long single-storey flanks frame a much smaller central group.
+        const width = id === 'westGate' ? 51 : gate.width
+        span = Math.max(width * 0.43, (width * 1.18) / (w / h), 14) / 115
+        if (id === 'westGate') {
+          const [x, z] = gatePoint(gate, 2.4, 1)
+          target = V([x, 7.7, z])
+        }
+      }
     }
     const start = camera.position.clone(),
       t0 = controls.target.clone(),
-      end = target.clone().addScaledVector(dir, 24),
+      // Orthographic scale is independent of eye distance. Put the visitor
+      // at the entrance, not kilometres behind the west-bank teaching blocks.
+      end = target.clone().addScaledVector(dir, gate ? Math.max(0.34, (gate.width * 1.6) / 115) : 24),
       z0 = camera.zoom,
       z1 = 10 / span
     const draw = (t: number) => {
@@ -282,7 +325,7 @@ export function createScene(
         .filter((id) => byId[id])
         .map((id) => {
           const p = anchor(id).clone()
-          p.y += 0.04
+          p.y += gateById[id] ? 0.002 : 0.04
           p.project(camera)
           return {
             id,
@@ -315,7 +358,7 @@ export function createScene(
         rim.intensity = 0.55 + 0.24 * v
         rim.color.copy(color('#D5E6EF')).lerp(color('#8BAAE3'), v)
         shadow.opacity = 0.17 + 0.16 * v
-        lights.forEach((l) => (l.intensity = 0.85 * v))
+        lights.forEach((l) => (l.intensity = l.userData.power * v))
       },
     })
   }
@@ -391,6 +434,7 @@ export function createScene(
     renderer.domElement.removeEventListener('pointerdown', start)
     renderer.domElement.removeEventListener('pointerup', click)
     k.dispose()
+    depth.dispose()
     for (const m of flags) {
       m.geometry.dispose()
       m.dispose()
@@ -408,6 +452,13 @@ export function createScene(
     twilight,
     palette,
     planting,
+    audit: () => ({
+      seated: roofAnchors.size - anchorMisses.size,
+      missed: [...anchorMisses],
+      flags: flags[0].count,
+      pointLights: lights.length,
+      shadowPointLights: lights.filter((l) => l.castShadow).length,
+    }),
     metrics,
     dispose,
     pose: () => ({

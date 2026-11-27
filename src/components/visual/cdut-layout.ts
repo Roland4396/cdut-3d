@@ -101,6 +101,13 @@ export const triangle: Ring = [
   [372, 968],
   [400, 1046],
 ]
+export const ringLawn: Ring = [
+  [1199, 628],
+  [1313, 627],
+  [1326, 640],
+  [1316, 676],
+  [1212, 681],
+]
 export function buildingOwner(b: Building) {
   const { name: n, id: i, cx: x, cy: y } = b
   if (/园/.test(n))

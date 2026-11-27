@@ -1,10 +1,11 @@
 import { Kit, scaleRing } from './cdut-zone-kit'
-import { survey, buildingOwner, roadWidth, rad, at, type Ring } from './cdut-layout'
+import { survey, buildingOwner, roadWidth, ringLawn, rad, at, type Ring } from './cdut-layout'
 import { regular, ridged } from './cdut-mass-plan'
 import { west, heritage } from './cdut-zones-west'
 import { east } from './cdut-zones-east'
 import { canalZone } from './cdut-zones-canal'
 import { sport } from './cdut-venues'
+import { buildGates } from './cdut-gate-model'
 import { plant } from './cdut-planting'
 export function buildCampus() {
   const k = new Kit(),
@@ -27,19 +28,13 @@ export function buildCampus() {
     ...survey.roads.find((r) => r.id === 1221583680)!.pts,
   ]
   k.cap(scaleRing(garden, [1511, 349], 0.97), 1.35, '#A2B889')
-  for (const b of survey.buildings) k.cap(scaleRing(b.pts, [b.cx, b.cy], 1.065), 1.7, '#C7C3B0')
+  for (const b of survey.buildings.filter((b) => buildingOwner(b) !== 'westGate'))
+    k.cap(scaleRing(b.pts, [b.cx, b.cy], 1.065), 1.7, '#C7C3B0')
   for (const p of survey.leisure.filter((p) => p.kind === 'park' && p.cx > 1000 && p.cy > 200))
     k.cap(p.pts, 1.85, '#A5B68F')
   for (const w of survey.waters.filter((w) => w.id !== 1257157026)) k.cap(w.pts, 2.4, '#678B7C', [], 6)
   k.owner = 'ringLawn'
-  const lawn: Ring = [
-    [1199, 628],
-    [1313, 627],
-    [1326, 640],
-    [1316, 676],
-    [1212, 681],
-  ]
-  k.cap(lawn, 2.0, '#92AD77')
+  k.cap(ringLawn, 2.0, '#92AD77')
   for (const r of survey.roads) {
     k.owner = ''
     if (r.bridge) continue
@@ -65,6 +60,7 @@ export function buildCampus() {
     }
     regular(k, b)
   }
+  buildGates(k)
   west(k)
   canalZone(k)
   east(k)

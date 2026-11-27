@@ -1,13 +1,5 @@
-import {
-  survey,
-  triangle,
-  roadWidth,
-  bridges,
-  circle,
-  rectangle,
-  type Ring,
-  type P,
-} from './cdut-layout'
+import { survey, triangle, roadWidth, bridges, circle, rectangle, type Ring, type P } from './cdut-layout'
+import { gateApron, gateApproach, bridgeLanding, gates, gatePoint, gateById } from './cdut-gates'
 import { insidePolygon, lineClearance } from './cdut-clearance'
 import { Kit, hash } from './cdut-zone-kit'
 interface Obstacle {
@@ -39,7 +31,9 @@ const obstacles: Obstacle[] = [
     triangle,
     circle(1334, 621, 21),
     circle(1306, 589, 15),
-    rectangle(179, 1088, 18, 75),
+    bridgeLanding,
+    ...gates.map(gateApron),
+    ...gates.map(gateApproach),
     rectangle(469, 987, 36, 18),
   ].map((r) => obstacle(r, 2)),
 ]
@@ -60,14 +54,19 @@ function clear(x: number, z: number, r: number) {
 }
 export function plant(k: Kit) {
   const items: Plant[] = []
+  // The southwest photograph shows the service gate in the shade of camphors.
+  // Reserve its inner verge before random sampling, never the swing/plaza itself.
+  const [sx, sz] = gatePoint(gateById.southwestGate1!, 13, -12)
+  if (clear(sx, sz, 6.6)) items.push({ x: sx, z: sz, r: 6.6, tree: true, i: 103 })
   let s = 1956
   const rnd = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296
   for (const [count, tree] of [
     [104, true],
     [210, false],
   ] as const) {
+    const quota = count - items.filter((p) => p.tree === tree).length
     let placed = 0
-    for (let i = 0; placed < count && i < 100000; i++) {
+    for (let i = 0; placed < quota && i < 100000; i++) {
       const r = tree ? 8.4 + rnd() * 5.8 : 2.8 + rnd() * 1.8
       const x = 162 + rnd() * 1635,
         z = 185 + rnd() * 1310
@@ -87,10 +86,20 @@ export function plant(k: Kit) {
           : ['#758E64', '#6E8966', '#82996C', '#4F7359', '#89986B'][i % 5]
         : '#82936D'
     if (tree) {
-      k.cyl(x, z, 2, 1.55, h * 0.72, 1.55, '#867764', 'oct')
-      k.cyl(x, z, 2, 1.65, 3.3, 1.65, '#CDC9B5', 'oct')
+      k.cyl(x, z, 0.95, 1.55, h * 0.72, 1.55, '#867764', 'oct')
+      k.cyl(x, z, 0.95, 1.65, 3.3, 1.65, '#CDC9B5', 'oct')
     }
-    k.stamp('leaf', x, z, 2 + h * 0.87, r * 1.72, r * (tree ? 2 : 1.1), r * 1.64, c, hash(i) * 3)
+    k.stamp(
+      'leaf',
+      x,
+      z,
+      tree ? 2 + h * 0.87 : 0.93 + r * 0.53,
+      r * 1.72,
+      r * (tree ? 2 : 1.1),
+      r * 1.64,
+      c,
+      hash(i) * 3,
+    )
     if (tree) {
       const a = hash(i * 13) * 6.28,
         dx = Math.cos(a) * r,

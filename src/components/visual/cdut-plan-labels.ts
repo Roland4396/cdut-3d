@@ -1,3 +1,4 @@
+import { gates, gateApron } from './cdut-gates'
 import { venues } from './cdut-guide'
 export const short = [
   '自然博物馆',
@@ -30,6 +31,10 @@ export const short = [
   '榕树园',
   '南苑',
   '北苑',
+  '中门·北2门',
+  '东大门',
+  '后校门·北3门',
+  '南门',
 ]
 export type Label = {
   x: number
@@ -69,6 +74,12 @@ export function auditLabels(labels: Label[]) {
 }
 // Pack measured CJK label boxes, not just anchor points. In crowded precincts
 // a longer leader is preferable to shrinking the type or suppressing a name.
+const gateBoxes = gates.map((g) => {
+  const r = gateApron(g),
+    xs = r.map((p) => p[0]),
+    ys = r.map((p) => p[1])
+  return [Math.min(...xs) - 5, Math.min(...ys) - 5, Math.max(...xs) + 5, Math.max(...ys) + 5]
+})
 export const labels: Label[] = []
 venues.forEach((v, i) => {
   const text = short[i],
@@ -90,6 +101,10 @@ venues.forEach((v, i) => {
         px,
         py,
       }
+      if (
+        gateBoxes.some(([x, y, u, v]) => label.x < u && label.x + w > x && label.y < v && label.y + h > y)
+      )
+        continue
       const test = auditLabels([...labels, label])
       if (!test.clips && !test.dots && !test.overlaps) {
         labels.push(label)

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { survey, bridges, triangle, roadWidth } from './cdut-layout'
+import { survey, bridges, triangle, ringLawn, roadWidth } from './cdut-layout'
 import { masses, path, pts } from './cdut-artwork'
+import { gates, gateApron, gateApproach, bridgeLanding, roofPlan, gatePoint } from './cdut-gates'
+import { byId } from './cdut-guide'
 import { labels } from './cdut-plan-labels'
 const p = defineProps<{ selected: string; hover: string }>()
 const emit = defineEmits<{ select: [id: string]; hover: [id: string] }>()
@@ -71,17 +73,18 @@ const special = [
   { id: 'yanLake', r: survey.lake },
   { id: 'dongfengCanal', r: survey.canal },
   { id: 'eastLawn', r: triangle },
-  {
-    id: 'ringLawn',
-    r: [
-      [1199, 628],
-      [1313, 627],
-      [1326, 640],
-      [1316, 676],
-      [1212, 681],
-    ],
-  },
+  { id: 'ringLawn', r: ringLawn },
 ].filter((s) => s.r.length)
+const gateSymbols = gates.map((g) => ({
+  id: g.id,
+  name: g.name,
+  point: g.point,
+  apron: pts(gateApron(g)),
+  approach: pts(gateApproach(g)),
+  roofs: roofPlan(g).map(path).join(' '),
+  // Survey convention: open chevron on the street side of the threshold.
+  mouth: pts([gatePoint(g, -4, 5), gatePoint(g, 0, 9), gatePoint(g, 4, 5)]),
+}))
 const area = (id: string, cx: number, cy: number, sport: string) =>
   cx > 1350 && cy > 1000
     ? 'songlinDorm'
@@ -155,7 +158,7 @@ const area = (id: string, cx: number, cy: number, sport: string) =>
       <circle r="9" />
     </g>
     <path
-      v-for="(m, i) in masses"
+      v-for="(m, i) in masses.filter((m) => !gateSymbols.some((g) => g.id === m.id))"
       :key="'b' + i"
       :d="path(m.r) + m.holes.map(path).join('')"
       fill-rule="evenodd"
@@ -168,6 +171,28 @@ const area = (id: string, cx: number, cy: number, sport: string) =>
       @click="pick(m.id)"
     />
     <polyline v-for="r in bridges" :key="r.id" :points="pts(r.pts)" stroke="#8b9c8c" stroke-width="7" />
+    <polygon :points="pts(bridgeLanding)" fill="#c9c9b9" stroke="#8b9c8c" />
+    <g
+      v-for="g in gateSymbols"
+      :key="g.id"
+      :data-gate="g.id"
+      :aria-label="g.name"
+      @click="byId[g.id] && pick(g.id)"
+      @mouseenter="byId[g.id] && emit('hover', g.id)"
+      @mouseleave="emit('hover', '')"
+    >
+      <title>{{ g.name }}</title>
+      <polygon :points="g.approach" fill="#faf9ef" />
+      <polygon :points="g.apron" fill="#e3d7b9" stroke="#8f7759" stroke-width="1.4" />
+      <path
+        :d="g.roofs"
+        fill="#877052"
+        stroke="#695944"
+        stroke-width=".75"
+        :class="{ hot: active === g.id }"
+      />
+      <polyline :points="g.mouth" fill="none" stroke="#9b593d" stroke-width="2.8" />
+    </g>
     <g
       v-for="l in labels"
       :key="l.id"

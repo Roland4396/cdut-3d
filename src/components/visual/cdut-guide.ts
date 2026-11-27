@@ -1,3 +1,4 @@
+import { gateById } from './cdut-gates'
 import type { P } from './cdut-layout'
 export const groups = ['核心地标与文化', '教学与科研', '运动与园林', '学生生活区']
 export const groupEN = [
@@ -62,12 +63,11 @@ const rows: RecordRow[] = [
     'westGate',
     '西大门',
     'West Gate',
-    178,
-    1078,
-    35,
-    300,
+    ...gateById.westGate!.point,
+    13,
+    84,
     'A',
-    '两座石门柱之间留出通透的校门。深灰花岗石基座向上过渡到暖灰石材，金字分列两侧。',
+    '穿过双塔之间的车道，可以看见门柱上各占一侧的中英文金字。校名石立在翼墙前，红色竖题旁是一枚蓝色恐龙徽记。',
     '花岗岩 · 铜字',
   ],
   [
@@ -382,9 +382,53 @@ const rows: RecordRow[] = [
     '从北苑桥往东走，较矮的灰白住宅沿街展开。规整的阳台开间与暗色屋面形成安静的日常街景。',
     '灰白抹面',
   ],
+  [
+    'middleGate',
+    '中门 · 北2门',
+    'Middle Gate · North II',
+    ...gateById.middleGate!.point,
+    8,
+    55,
+    'B',
+    '芙蓉食堂旁，两座平檐门亭分守车道。沿街的花岗岩墙分作六皮，中英文校名一金一铜；暮色里，方柱上的窄灯先亮起来。',
+    '浅灰花岗岩 · 磨砂玻璃',
+  ],
+  [
+    'eastGate',
+    '东大门',
+    'East Boulevard Gate',
+    ...gateById.eastGate!.point,
+    8,
+    40,
+    'D',
+    '从东门支四路望出去，门亭的石檐各自向车道舒展，中央露出整片天空。值班亭坐落在分车岛上，两盏双臂灯标出入口的宽度。',
+    '暖灰花岗岩 · 黑钢',
+  ],
+  [
+    'backGate',
+    '后校门 · 北3门',
+    'Canal Bridgehead Gate',
+    ...gateById.backGate!.point,
+    6,
+    27,
+    'C',
+    '过东风渠桥，在东岸折入后校门。白墙的深色瓦帽接到两座素混凝土门柱，蓝底白字的小牌与红白栏杆相对。',
+    '素混凝土 · 搪瓷牌',
+  ],
+  [
+    'southGate',
+    '南门',
+    'South Residence Gate',
+    ...gateById.southGate!.point,
+    6,
+    25,
+    'E',
+    '松林公寓以南，矮小的门卫室贴着西侧门柱。铁栅栏留出一条步行通道，蓝色门牌只占石柱正面的一小块。',
+    '灰石 · 铁栅',
+  ],
 ]
 export const venues: Venue[] = rows.map(([id, name, en, x, y, h, span, zone, lore, material], i) => {
-  const group = i < 6 ? 0 : i < 17 ? 1 : i < 22 ? 2 : 3
+  const group = gateById[id] || i < 6 ? 0 : i < 17 ? 1 : i < 22 ? 2 : 3
   return {
     id,
     name,
@@ -403,6 +447,8 @@ export const venues: Venue[] = rows.map(([id, name, en, x, y, h, span, zone, lor
 export const byId = Object.fromEntries(venues.map((v) => [v.id, v])) as Record<string, Venue>
 export const quickViews = [
   ['all', '全景'],
+  ['westGate', '西大门'],
+  ['eastGate', '东大门'],
   ['museum', '自然博物馆'],
   ['waterLib', '砚湖水图'],
   ['eastLib', '东区图书馆'],

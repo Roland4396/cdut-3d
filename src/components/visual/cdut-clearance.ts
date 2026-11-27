@@ -26,8 +26,7 @@ export function insidePolygon(x: number, z: number, points: number[][]) {
   for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
     const a = points[i],
       b = points[j]
-    if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0])
-      inside = !inside
+    if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside
   }
   return inside
 }
@@ -71,4 +70,24 @@ export function lineClearance(points: number[][], closed = false) {
       const t = s.length2 ? Math.min(1, Math.max(0, (u * s.dx + v * s.dz) / s.length2)) : 0
       return (u - t * s.dx) ** 2 + (v - t * s.dz) ** 2 < pad * pad
     })
+}
+
+// Both inputs are simple survey polygons. Include crossings with all four
+// vertices outside (e.g. a narrow wing wall across a long dormitory bar).
+export function footprintsIntersect(a: number[][], b: number[][]) {
+  const turn = (p: number[], q: number[], r: number[]) =>
+    (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+  if (a.some(([x, z]) => insidePolygon(x, z, b)) || b.some(([x, z]) => insidePolygon(x, z, a)))
+    return true
+  return a.some((p, i) =>
+    b.some((r, j) => {
+      const q = a[(i + 1) % a.length],
+        s = b[(j + 1) % b.length]
+      return (
+        (turn(p, q, r) * turn(p, q, s) < 0 && turn(r, s, p) * turn(r, s, q) < 0) ||
+        distanceToSegment(p[0], p[1], r, s) < 1e-7 ||
+        distanceToSegment(r[0], r[1], p, q) < 1e-7
+      )
+    }),
+  )
 }
