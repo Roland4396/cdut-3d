@@ -129,7 +129,9 @@ watch([mode, visits], () => scene?.palette(mode.value === 'clay', visits.value))
 watch(tw, () => scene?.twilight(tw.value))
 watch(campusStyle, (nextStyle) => {
   if (mode.value === 'plan' && nextStyle !== 'maquette') mode.value = 'model'
-  scene?.setStyle(nextStyle, nextStyle === 'lego')
+  scene?.setStyle(nextStyle, nextStyle === 'lego')?.catch(() => {
+    if (!dead && campusStyle.value === nextStyle) setCampusStyle('maquette')
+  })
 })
 function chooseStyle(id: CampusStyleId) {
   if (id === campusStyle.value && id === 'lego') {
@@ -152,6 +154,8 @@ onMounted(async () => {
       (p) => (pins.value = p),
       campusStyle.value, tw.value,
     )
+    // A cold deep link can fail independently of WebGL (e.g. offline chunk fetch).
+    scene.initialReady?.catch(() => { if (!dead) setCampusStyle('maquette') })
     scene.palette(mode.value === 'clay', visits.value)
     scene.fly(view.value, true)
     ready.value = true

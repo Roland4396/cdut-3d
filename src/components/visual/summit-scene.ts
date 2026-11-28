@@ -232,6 +232,7 @@ export function createScene(
     })
   }
   let queuedPins = true
+  let currentStyle: CampusStyleId = 'maquette'
   let shot = 'all',
     w = 1,
     h = 1,
@@ -250,7 +251,16 @@ export function createScene(
     const target = right
       .multiplyScalar((Math.max(...xs) + Math.min(...xs)) / 2)
       .add(up.multiplyScalar((Math.max(...ys) + Math.min(...ys)) / 2))
-    const span = Math.max((width / (w / h)) * (w < 520 ? 1.075 : 1.11), height * (w < 520 ? 1.34 : 1.4))
+    const spanPad =
+      currentStyle === 'snow'
+        ? 1.38
+        : currentStyle === 'shanshui' || currentStyle === 'papercut'
+          ? 1.24
+          : currentStyle === 'anime'
+            ? 1.15
+            : 1.0
+    const span =
+      Math.max((width / (w / h)) * (w < 520 ? 1.075 : 1.11), height * (w < 520 ? 1.34 : 1.4)) * spanPad
     return { span, target }
   }
   function fly(id: string, instant = false) {
@@ -340,11 +350,12 @@ export function createScene(
   const observer = new ResizeObserver(resize)
   observer.observe(host)
   resize()
+  const originScreen = new T.Vector3(), northScreen = new T.Vector3(), pinScreen = new T.Vector3()
   const pins = () => {
     if (!w || !h) return
     const ids = shot === 'all' || shot === 'overhead' ? ['museum', 'waterLib', 'eastLib'] : [shot]
-    const o = new T.Vector3().project(camera),
-      n = new T.Vector3(0, 0, -1).project(camera)
+    const o = originScreen.set(0, 0, 0).project(camera),
+      n = northScreen.set(0, 0, -1).project(camera)
     const compass = Math.atan2((n.x - o.x) * w, (n.y - o.y) * h)
     host.closest<HTMLElement>('.canvas-field')?.style.setProperty('--bearing', compass + 'rad')
     const rect = host.getBoundingClientRect(),
@@ -353,7 +364,7 @@ export function createScene(
       ids
         .filter((id) => byId[id])
         .map((id) => {
-          const p = anchor(id).clone()
+          const p = pinScreen.copy(anchor(id))
           p.y += gateById[id] ? 0.002 : 0.04
           p.project(camera)
           return {
@@ -370,7 +381,6 @@ export function createScene(
   })
   controls.addEventListener('start', () => flight?.kill())
   const mood = { v: +initialTwilight }
-  let currentStyle: CampusStyleId = 'maquette'
   let buildTween: gsap.core.Tween | undefined
 
   function applyAtmosphere(v: number) {
@@ -429,22 +439,26 @@ export function createScene(
   }
 
   function setStyle(id: CampusStyleId, animateLego = false) {
-    const previous = currentStyle
-    const prevCustomTrees = currentStyle === 'lego' || currentStyle === 'papercut'
-    currentStyle = id
-    k.style.value = getCampusStyleMeta(id).index
-    styleProps.setStyle(id)
-    const nextCustomTrees = id === 'lego' || id === 'papercut'
-    if (previous !== id && (prevCustomTrees || nextCustomTrees)) renderer.shadowMap.needsUpdate = true
-    applyAtmosphere(mood.v)
-    if (id === 'lego' && animateLego) playBuildUp()
-    else {
-      buildTween?.kill()
-      if (k.build.value < 1) renderer.shadowMap.needsUpdate = true
-      k.build.value = 1
-    }
-    styleProps.update(k.clock.value)
+    return styleProps.setStyle(id, () => {
+      const previous = currentStyle
+      currentStyle = id
+      k.style.value = getCampusStyleMeta(id).index
+      // Every non-maquette style swaps 3D geometry ensembles; refresh static shadow atlas cleanly.
+      if (previous !== id) renderer.shadowMap.needsUpdate = true
+      // Expand framing slightly for full-stage sculptural worlds (snow globe, mountain scroll, shadowbox)
+      if (shot === 'all' && previous !== id) fly('all', true)
+      applyAtmosphere(mood.v)
+      if (id === 'lego' && animateLego) playBuildUp()
+      else {
+        buildTween?.kill()
+        if (k.build.value < 1) renderer.shadowMap.needsUpdate = true
+        k.build.value = 1
+      }
+      styleProps.update(k.clock.value, mood.v)
+    })
   }
+  const foliage = new Set(k.foliageMeshes)
+  const builtSurfaces = k.meshes.filter(mesh => !foliage.has(mesh))
   const ray = new T.Raycaster(),
     down = [0, 0]
   function start(e: PointerEvent) {
@@ -454,11 +468,14 @@ export function createScene(
   function click(e: PointerEvent) {
     if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5 || e.button !== 0) return
     const r = host.getBoundingClientRect()
+    camera.updateWorldMatrix(true, false) // A pick can arrive between a preset change and its first frame.
     ray.setFromCamera(
       new T.Vector2(((e.clientX - r.left) / w) * 2 - 1, 1 - ((e.clientY - r.top) / h) * 2),
       camera,
     )
-    const hit = ray.intersectObjects(k.meshes, false)[0]
+    // Use the surveyed semantic meshes as pick proxies even when a world
+    // replaces their visible group; decorative glass/foliage never intercepts a click.
+    const hit = ray.intersectObjects(currentStyle === 'maquette' ? k.meshes : builtSurfaces, false)[0]
     if (!hit) return
     const g = (hit.object as T.Mesh).geometry,
       a = g.attributes.aInfo,
@@ -484,7 +501,7 @@ export function createScene(
     }
     prev = t
     k.clock.value = Math.max(0, t - t0) / 1000
-    styleProps.update(k.clock.value)
+    styleProps.update(k.clock.value, mood.v)
     controls.update()
     renderer.render(scene, camera)
     fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
@@ -494,7 +511,7 @@ export function createScene(
       queuedPins = false
     }
   }
-  setStyle(initialStyle)
+  const initialReady = setStyle(initialStyle)
   // Three renders the shadow pass before setupLights() on the very first
   // frame. Prime only the render state's light layout: the empty scene has
   // no materials to compile or draw. Otherwise the next shadow refresh
@@ -524,7 +541,9 @@ export function createScene(
     buildTween?.kill()
     renderer.domElement.removeEventListener('pointerdown', start)
     renderer.domElement.removeEventListener('pointerup', click)
-    styleProps.dispose()
+    styleProps.dispose(renderer)
+    foliage.clear()
+    builtSurfaces.length = 0
     k.dispose()
     depth.dispose()
     for (const m of flags) {
@@ -545,6 +564,7 @@ export function createScene(
     return metrics()
   }
   return {
+    initialReady,
     fly,
     twilight,
     palette,
@@ -553,6 +573,7 @@ export function createScene(
     planting,
     audit: () => ({
       ...styleProps.stats,
+      builtWorlds: styleProps.builtWorlds(),
       seated: roofAnchors.size - anchorMisses.size,
       missed: [...anchorMisses],
       flags: flags[0].count,

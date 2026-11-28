@@ -33,8 +33,8 @@
   - **自然博物与东风渠中轴**：成都自然博物馆（成都理工大学博物馆）六座斜折花岗岩体、冲孔地层光幕、悬挑恐龙玻璃廊桥与镜面水池；东风渠斜坡护岸与白鳍现代人行桥等四座跨渠通道；大礼堂鼓形体量。
   - **砚湖与 1956–1965 苏式历史红砖核心区**：架空白色方柱立于翠绿砚湖之上的水上图书馆（含双露天中庭）、湖心岛六角亭「如许亭」与拱桥石堤；桐荫路沿线第一至第八教学楼、行政楼围合院落与红砖白柱坡屋顶历史建筑群；第九教学楼圆厅与高架连廊；西大门双立柱、双语校铭与校名石。
   - **东区大圆环与科研体育组团**：东区新图书馆弧形立面、竖向遮阳格栅与穹顶天窗；东一教学楼折翼体量；重檐歇山顶「岭南阁」；地质灾害防治与地质环境保护国家重点实验室开放式八柱钢网架挑棚；西区与香樟两大标准田径场、球场标线、看台及松林/香樟/银杏/芙蓉等生活组团。
-- **风格工坊 · 8 大程序化视觉版本（零着色器重编译，支持 `?style=` 直达）**：
-  - `maquette` 建筑沙盘（默认） · [`?style=lego`](https://cqu-activity.com/cdut/?style=lego) **乐高积木（含真实屋顶/草坪凸起颗粒与逐层拼装动画）** · [`?style=shanshui`](https://cqu-activity.com/cdut/?style=shanshui) **宋画青绿山水** · [`?style=anime`](https://cqu-activity.com/cdut/?style=anime) **动漫手绘赛璐璐** · [`?style=papercut`](https://cqu-activity.com/cdut/?style=papercut) **纸雕夜灯** · [`?style=holo`](https://cqu-activity.com/cdut/?style=holo) **赛博全息蓝图** · [`?style=autumn`](https://cqu-activity.com/cdut/?style=autumn) **金秋银杏（含「小白龙」校车）** · [`?style=snow`](https://cqu-activity.com/cdut/?style=snow) **冬日初雪（含「小白龙」校车）**。
+- **风格工坊 · 八大独立 3D 雕塑世界（按需懒加载分包，非换色而是完整几何重构，支持 `?style=` 直达）**：
+  - `maquette` 建筑沙盘（默认，**30 DC**） · [`?style=lego`](https://cqu-activity.com/cdut/?style=lego) **乐高积木（16,268 块真 3D 积木砖 + 5,587 颗圆柱凸点 + 185 块斜面楔块 + 西大门恐龙 + 逐层「重新拼装」动画，仅 12 DC）** · [`?style=shanshui`](https://cqu-activity.com/cdut/?style=shanshui) **《千里江山》立体手卷（3 道连续脊线噪点雕刻青绿山峦 + 紫檀青玉卷轴 + 飞檐重檐亭 + 乌篷小舟）** · [`?style=anime`](https://cqu-activity.com/cdut/?style=anime) **新海诚动漫手绘（250 团块三阶赛璐珞积雨云城堡 + 深靛蓝 3D 描边 + 星芒水光 + 丁达尔光柱）** · [`?style=papercut`](https://cqu-activity.com/cdut/?style=papercut) **纸雕夜灯灯箱（胡桃木黄铜角箱体 + 8 层立体卡纸等高线 + 4 层镂空星月剪纸幕 + 9 只盘旋千纸鹤）** · [`?style=holo`](https://cqu-activity.com/cdut/?style=holo) **赛博全息作战台（深度遮挡 X-Ray 棱柱 + 分色 CAD 线框 + 三层钛金投影圆座 + 柔边激光雷达扫描）** · [`?style=autumn`](https://cqu-activity.com/cdut/?style=autumn) **金秋银杏盘景（双阶雪松铜边座 + 黄金银杏大道 + 600+ 立体落叶毯 + 南飞秋雁 + 小白龙校车）** · [`?style=snow`](https://cqu-activity.com/cdut/?style=snow) **冬日初雪水晶球（车削核桃木金边底座 + 菲涅尔透明玻璃罩 + 50 棵周边雪松 + 物理 3D 屋顶厚积雪帽与雪人）**。
 - **七处校园出入口**：西大门、中门（北2门）、东大门、后校门（北3门）、南门各有独立轴测图版；北1门与西南1门作为围界细部收入模型和蓝图。[校门测绘索引与照片来源](docs/gate-survey.md)。
 - **双光影心境（日光档案 & 蓉城暮色）**：一键切换博物馆档案日光与暖金暮色夜景——自然博物馆冲孔地层、教学楼与宿舍暖窗、水上图书馆与东区图书馆穹顶同步点亮。
 - **平面蓝图 + 联动 3D 轴测视窗**：北向 1:2500 测绘蓝图支持平滑缩放与拖拽，34 个地标标注经几何算法零重叠排布，悬停高亮建筑群组，右下角实时联动 3D 轴测小窗。
@@ -70,15 +70,17 @@
 
 ## 实测渲染与几何指标 / Verified Chrome Metrics
 
-以下数据均在生产构建（`VITE_BASE=/cdut-3d/`）下通过真实 Google Chrome（WebGL2，未降低 DPR、未删减几何细节）实测采集，详见 [style-studio-metrics.json](docs/verification/style-studio-metrics.json) 与 [metrics.json](docs/verification/metrics.json)：
+以下数据均在生产构建（`VITE_BASE=/cdut-3d/`）下通过真实 Google Chrome（WebGL2，未降低 DPR、未删减几何细节）实测采集，详见 [style-studio-summary.md](docs/verification/style-studio-summary.md) 与 [style-studio-metrics.json](docs/verification/style-studio-metrics.json)：
 
-| 场景状态 / Scene State | Draw Calls | Triangles | Shader Programs | 切风格重编译 |
+| 场景状态 / Scene State | Draw Calls | Triangles | 按需分包 (gzip) | 复访重编译 |
 | :--- | ---: | ---: | ---: | ---: |
-| 建筑沙盘（Maquette）稳态 | **71** | 179,558 | **6** | **0** |
-| 乐高积木 / 纸雕夜灯（实景颗粒与折纸树） | **63 / 62** | — | **6** | **0** |
-| 青绿山水 / 动漫手绘 / 赛博全息 / 金秋 / 初雪 | **72 – 73** | — | **6** | **0** |
-| 足迹沙盘 · 点亮全部 34 面黄铜旗 | **+4** | — | **6** | **0** |
-| 组件销毁释放后 (`dispose`) | — | — | **0**（0 几何体 / 0 纹理 / 0 GL 缓冲残留） | — |
+| 建筑沙盘（Maquette）稳态 | **30** | 179,558 | 主场景 **35.74 kB**（冷启 0 额外分包） | **0** |
+| 乐高积木（16,268 砖 + 5,587 凸点） | **12** | 446,716 | 11.23 kB | **0** |
+| 赛博全息（深度遮挡 X-Ray + CAD 线框） | **30** | 210,032 | 12.55 kB | **0** |
+| 动漫手绘（新海诚三阶积雨云 + 描边） | **28** | 398,754 | 9.87 kB | **0** |
+| 金秋银杏 / 冬日初雪水晶球 | **55 / 60** | 374k / 615k | 10.23 / 11.23 kB | **0** |
+| 纸雕夜灯 / 青绿山水立体手卷 | **65 / 67** | 164k / 236k | 12.34 / 13.38 kB | **0** |
+| 组件销毁释放后 (`dispose`) | — | — | **0 / 0 / 0**（0 几何体 / 0 纹理 / 0 程序残留） | — |
 
 - **植被防穿模审计**：确定性排布 **104 棵乔木 + 210 簇灌木**，与建筑轮廓、道路、渠岸、边界及邻近植被 **0 碰撞**。
 - **蓝图标注防重叠审计**：运行 `node scripts/check-plan.mjs` 验证全图 **34 个标注框**：**0 标签重叠、0 锚点遮挡、0 边界裁切**。

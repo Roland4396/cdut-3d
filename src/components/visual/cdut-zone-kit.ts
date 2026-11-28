@@ -22,7 +22,7 @@ export function scaleRing(r: Ring, c: P, s: number): Ring {
 }
 export const V = (p: Pt3) => new T.Vector3((p[0] - 980) / 115, p[1] / 115, (p[2] - 840) / 115)
 export const xyz = (p: P, h: number): Pt3 => [p[0], h, p[1]]
-const cell = (x: number, z: number) => Math.floor((x - 100) / 325) + 6 * Math.floor((z - 150) / 315)
+const cell = (x: number, z: number) => Number(x >= 980) + 2 * Number(z >= 840)
 const none: P = [0, 0]
 
 /** All architecture passes through a common material schedule. Spatial cells keep

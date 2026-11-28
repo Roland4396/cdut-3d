@@ -1,30 +1,36 @@
+// Orchestrates all 7 genuine 3D sculptural campus worlds lazily on first visit,
+// swapping full geometry ensembles (not just shader tints!) while keeping draw calls lean
+// and releasing every geometry, material and texture cleanly on dispose.
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { survey, center, at, rad } from './cdut-layout'
-import { insidePolygon } from './cdut-clearance'
+import { survey } from './cdut-layout'
 import { V, color, hash, type Kit } from './cdut-zone-kit'
-import { makeStudSampler } from './cdut-stud-seats'
-import { brickPlaque, scrollMist, telemetry } from './cdut-style-decals'
+import type { SurfaceSampler } from './cdut-surface-sampler'
+import type { WorldHandle } from './cdut-world-shared'
 import type { Plant } from './cdut-planting'
 import type { CampusStyleId } from '../../utils/campus-style'
 
 type Route = { path: T.Vector3[]; speed: number; offset: number }
+
 const white = '#FFFFFF'
 
-/** Lazily constructed ensembles borrow the campus paint and inscription
- * programs. No warm-up draws, hidden shader compilations or per-style lights. */
 export function buildStyleProps(k: Kit, plants: Plant[], depth: T.MeshDepthMaterial) {
-  const root = new T.Group(),
-    groups = new Map<CampusStyleId, T.Group>()
-  const m = new T.Matrix4(),
-    e = new T.Euler(),
-    q = new T.Quaternion(),
-    p = new T.Vector3(),
-    size = new T.Vector3()
-  const stats = { roofStuds: 0, groundStuds: 0 }
-  let active: T.Group | undefined,
-    fleet: T.InstancedMesh | undefined,
-    routes: Route[] = []
+  const root = new T.Group()
+  const worlds = new Map<CampusStyleId, WorldHandle>()
+  const m = new T.Matrix4()
+  const e = new T.Euler()
+  const q = new T.Quaternion()
+  const p = new T.Vector3()
+  const size = new T.Vector3()
+  const stats = { roofStuds: 0, groundStuds: 0, studs: 0, legoBricks: 0, samplerBuilds: 0 }
+
+  let revision = 0
+  let disposed = false
+  let propDepth: T.MeshDepthMaterial | undefined
+  let activeId: CampusStyleId = 'maquette'
+  let active: WorldHandle | undefined
+  let fleet: T.InstancedMesh | undefined
+  let routes: Route[] = []
   let runningBuses = false
 
   function instances(group: T.Group, g: T.BufferGeometry, count: number, layer = 6) {
@@ -41,150 +47,65 @@ export function buildStyleProps(k: Kit, plants: Plant[], depth: T.MeshDepthMater
     group.add(mesh)
     return mesh
   }
-  function trees(group: T.Group, paper: boolean) {
-    const nt = plants.filter((v) => v.tree).length
-    const trunks = instances(
-      group,
-      paper ? new T.BoxGeometry(0.024, 1, 0.024) : new T.CylinderGeometry(0.018, 0.022, 1, 8),
-      nt,
-    )
-    const crowns = instances(
-      group,
-      paper ? new T.ConeGeometry(0.5, 1, 4) : new T.CylinderGeometry(0.5, 0.5, 0.45, 12),
-      plants.length + nt * (paper ? 1 : 2),
-    )
-    trunks.castShadow = crowns.castShadow = true
-    const tones = paper
-      ? ['#F4DEB5', '#CEC4A3', '#AAB8A3', '#D1A381', '#E9D5B1']
-      : ['#197448', '#47934F', '#146246', '#599845', '#B8A839']
-    let t = 0,
-      j = 0
-    for (const s of plants) {
-      const h = s.r * (paper ? 2.3 : 2.15),
-        r = s.r / 115
-      p.copy(V([s.x, 0, s.z]))
-      if (s.tree) {
-        p.y = (1.5 + h * 0.34) / 115
-        trunks.setMatrixAt(t, m.compose(p, q.identity(), size.set(1, (h * 0.68) / 115, 1)))
-        trunks.setColorAt(t++, color(paper ? '#886349' : '#6C4A2B'))
-      }
-      for (let n = 0; n < (s.tree ? (paper ? 2 : 3) : 1); n++) {
-        const width = s.tree ? (paper ? [1.7, 1.15] : [1.55, 1.22, 0.78])[n] : 1.55
-        p.y = (s.tree ? 2 + h * (paper ? [0.64, 0.92] : [0.58, 0.78, 0.95])[n] : 1.9 + s.r * 0.48) / 115
-        q.setFromEuler(e.set(0, paper ? hash(j) * Math.PI : 0, 0))
-        crowns.setMatrixAt(
-          j,
-          m.compose(p, q, size.set(width * r, (paper ? (n ? 1.1 : 1.35) : 0.86) * r, width * r)),
-        )
-        crowns.setColorAt(j++, color(tones[s.i % tones.length]))
-      }
-    }
-  }
-  function lego(group: T.Group) {
-    const seat = makeStudSampler(k),
-      seats: { matrix: T.Matrix4; owner: number; paint: string }[] = []
-    const put = (x: number, z: number, roof: boolean, paint: string) => {
-      const s = seat((x - 980) / 115, (z - 840) / 115, roof ? 0.03 : 0.04, roof)
-      if (s) {
-        seats.push({ ...s, paint })
-        if (roof) stats.roofStuds++
-        else stats.groundStuds++
-      }
-    }
-    for (let x = 165; x <= 1785; x += 24)
-      for (let z = 195; z <= 1465; z += 24) {
-        if (insidePolygon(x, z, survey.perimeter)) put(x, z, false, '#649364')
-      }
-    const pigments = ['#B8573E', '#CBB990', '#BB7554', '#ABB1A9', '#D5A34E', '#809789']
-    for (const b of survey.buildings) {
-      // A local grid leaves room for the rim and samples both sides of a ridge.
-      const nx = Math.max(1, Math.floor(b.w / 15)),
-        nz = Math.max(1, Math.floor(b.d / 15))
-      for (let i = 0; i < nx; i++)
-        for (let j = 0; j < nz; j++) {
-          const [x, z] = at(
-            b.cx,
-            b.cy,
-            rad(b.deg),
-            ((i + 0.5) / nx - 0.5) * b.w,
-            ((j + 0.5) / nz - 0.5) * b.d,
-          )
-          if (insidePolygon(x, z, b.pts)) put(x, z, true, pigments[b.id % pigments.length])
-        }
-    }
-    const studs = instances(group, new T.CylinderGeometry(1, 1, 1, 12), seats.length)
-    const info = studs.geometry.attributes.aInfo
-    seats.forEach((s, i) => {
-      studs.setMatrixAt(i, s.matrix)
-      studs.setColorAt(i, color(s.paint))
-      info.setX(i, s.owner)
-    })
-    trees(group, false)
-    brickPlaque(k, group)
-  }
-  function paper(group: T.Group) {
-    trees(group, true)
-    const [x, z] = center(survey.lake)
-    const rings = Array.from({ length: 3 }, (_, i) =>
-      new T.RingGeometry(0.18 + i * 0.22, 0.198 + i * 0.22, 64).rotateX(-Math.PI / 2),
-    )
-    const g = mergeGeometries(rings)!
-    rings.forEach((r) => r.dispose())
-    const lake = instances(group, g, 1)
-    lake.setMatrixAt(0, m.makeTranslation(...V([x, 3.5, z]).toArray()))
-    lake.setColorAt(0, color('#EEE1CB'))
-  }
-  function particles(group: T.Group, id: 'anime' | 'autumn' | 'snow') {
+
+  function addParticles(group: T.Group, id: 'anime' | 'autumn' | 'snow') {
     const leaf = new T.Shape()
     if (id === 'anime') {
-      leaf.moveTo(0, -0.031)
-      leaf.quadraticCurveTo(-0.035, -0.012, -0.016, 0.019)
-      leaf.quadraticCurveTo(0.002, 0.043, 0.018, 0.024)
-      leaf.quadraticCurveTo(0.029, 0.002, 0, -0.031)
+      leaf.moveTo(0, -0.036)
+      leaf.quadraticCurveTo(-0.04, -0.014, -0.018, 0.022)
+      leaf.quadraticCurveTo(0.002, 0.048, 0.02, 0.028)
+      leaf.quadraticCurveTo(0.034, 0.002, 0, -0.036)
     } else {
-      leaf.moveTo(0, -0.03)
-      leaf.lineTo(-0.036, 0.015)
-      leaf.quadraticCurveTo(-0.021, 0.041, -0.005, 0.03)
-      leaf.lineTo(0, 0.022)
-      leaf.lineTo(0.006, 0.03)
-      leaf.quadraticCurveTo(0.025, 0.04, 0.036, 0.018)
+      leaf.moveTo(0, -0.035)
+      leaf.lineTo(-0.042, 0.018)
+      leaf.quadraticCurveTo(-0.024, 0.046, -0.006, 0.034)
+      leaf.lineTo(0, 0.025)
+      leaf.lineTo(0.007, 0.034)
+      leaf.quadraticCurveTo(0.028, 0.045, 0.042, 0.021)
       leaf.closePath()
     }
     let g: T.BufferGeometry
-    if (id === 'snow') g = new T.OctahedronGeometry(0.022)
+    if (id === 'snow') g = new T.OctahedronGeometry(0.028)
     else {
-      const front = new T.ShapeGeometry(leaf, 4),
-        back = front.clone().rotateY(Math.PI)
+      const front = new T.ShapeGeometry(leaf, 4)
+      const back = front.clone().rotateY(Math.PI)
       g = mergeGeometries([front, back])!
       front.dispose()
       back.dispose()
     }
-    const count = id === 'anime' ? 260 : id === 'autumn' ? 320 : 420
-    const mesh = instances(group, g, count, id === 'anime' ? 7 : id === 'autumn' ? 8 : 9),
-      info = g.attributes.aInfo
+    const count = id === 'anime' ? 300 : id === 'autumn' ? 360 : 480
+    const mesh = instances(group, g, count, id === 'anime' ? 7 : id === 'autumn' ? 8 : 9)
+    const info = g.attributes.aInfo
     const colors =
       id === 'anime'
-        ? ['#FFD2DD', '#FFEDF0', '#FFF0D6']
+        ? ['#FFBBD0', '#FFE4EE', '#FFF1D9']
         : id === 'autumn'
-          ? ['#F4BE30', '#E9A02C', '#FFDA59']
-          : ['#F6FAFF']
+          ? ['#F6BE2C', '#EA9824', '#FFDC59', '#D64F24']
+          : ['#FFFFFF']
     for (let i = 0; i < count; i++) {
       mesh.setMatrixAt(
         i,
-        m.makeTranslation((hash(i * 3.1) - 0.5) * 14.8, hash(i * 5.7) * 3, (hash(i * 7.3) - 0.5) * 11.5),
+        m.makeTranslation(
+          (hash(i * 3.1) - 0.5) * 15.6,
+          hash(i * 5.7) * 3.6,
+          (hash(i * 7.3) - 0.5) * 12.2,
+        ),
       )
       mesh.setColorAt(i, color(colors[i % colors.length]))
       info.setW(i, hash(i * 17.9))
     }
     mesh.frustumCulled = false
   }
+
   function buildFleet() {
-    // Four body parts times three vehicles, one box primitive and one draw.
+    // Detailed 6-part 小白龙 campus sightseeing shuttles (body, white canopy, green belt, windshield, wheels, glowing headlights)
     const parts = [
-      [0.11, 0.055, 0.26, 0, 0.035, 0, '#EDF0E7'],
-      [0.102, 0.016, 0.22, 0, 0.085, 0, '#FAF5E6'],
-      [0.114, 0.016, 0.24, 0, 0.045, 0, '#247457'],
-      [0.085, 0.018, 0.016, 0, 0.03, 0.132, '#FBDC78'],
+      [0.14, 0.072, 0.34, 0, 0.048, 0, '#F0F3EB'], // Main body
+      [0.132, 0.022, 0.3, 0, 0.118, 0, '#FFFBF0'], // Canopy roof
+      [0.146, 0.022, 0.32, 0, 0.056, 0, '#1E7A56'], // CDUT green stripe
+      [0.115, 0.036, 0.022, 0, 0.088, 0.142, '#224152'], // Windshield
+      [0.148, 0.036, 0.24, 0, 0.018, 0, '#22262A'], // Wheel chassis
+      [0.105, 0.024, 0.02, 0, 0.044, 0.172, '#FFE07A'], // Glowing headlights
     ] as const
     const ring = survey.roads.find((r) => r.id === 506338671)!.pts
     const west = [
@@ -198,11 +119,10 @@ export function buildStyleProps(k: Kit, plants: Plant[], depth: T.MeshDepthMater
       [420, 1085],
     ]
     const path = (points: number[][]) => {
-      const clean = points.filter((p, i) => !i || p[0] !== points[i - 1][0] || p[1] !== points[i - 1][1])
-      if (clean[0][0] === clean[clean.length - 1][0] && clean[0][1] === clean[clean.length - 1][1])
-        clean.pop()
+      const clean = points.filter((pt, i) => !i || pt[0] !== points[i - 1][0] || pt[1] !== points[i - 1][1])
+      if (clean[0][0] === clean[clean.length - 1][0] && clean[0][1] === clean[clean.length - 1][1]) clean.pop()
       return new T.CatmullRomCurve3(
-        clean.map(([x, z]) => V([x, 3.3, z])),
+        clean.map(([x, z]) => V([x, 3.6, z])),
         true,
       ).getSpacedPoints(512)
     }
@@ -212,67 +132,181 @@ export function buildStyleProps(k: Kit, plants: Plant[], depth: T.MeshDepthMater
       { path: eastPath, speed: 0.042, offset: 0.5 },
       { path: path(west), speed: 0.036, offset: 0.25 },
     ]
-    // Reuse the instanced paint program: each bus component uses the same box
-    // primitive and carries its own instance colour. Still a single draw.
     fleet = instances(root, new T.BoxGeometry(), parts.length * routes.length)
     fleet.instanceMatrix.setUsage(T.DynamicDrawUsage)
     fleet.frustumCulled = false
-    for (let i = 0; i < fleet.count; i++) fleet.setColorAt(i, color(parts[i % 4][6]))
+    for (let i = 0; i < fleet.count; i++) fleet.setColorAt(i, color(parts[i % parts.length][6]))
     return parts
   }
   let busParts: ReturnType<typeof buildFleet> | undefined
-  function setStyle(id: CampusStyleId) {
-    if (active) active.visible = false
-    active = groups.get(id)
-    if (!active && id !== 'maquette') {
-      active = new T.Group()
-      active.name = id
-      groups.set(id, active)
-      root.add(active)
-      if (id === 'lego') lego(active)
-      else if (id === 'papercut') paper(active)
-      else if (id === 'shanshui') scrollMist(k, active)
-      else if (id === 'holo') telemetry(k, active)
-      else particles(active, id)
+
+  function withSampler(create: (kit: Kit) => SurfaceSampler, build: (sampler: SurfaceSampler) => WorldHandle) {
+    const sampler = create(k)
+    stats.samplerBuilds++
+    try {
+      return build(sampler)
+    } finally {
+      // Even a closure retained by an animated world cannot keep the triangle bins alive.
+      sampler.dispose()
     }
-    if (active) active.visible = true
-    runningBuses = id === 'autumn' || id === 'snow'
+  }
+
+  // Await code, not construction: a superseded request never allocates a world.
+  // The sampler lives on the builder stack only; warm worlds need neither it nor a rebuild.
+  async function loadBuilder(id: Exclude<CampusStyleId, 'maquette'>): Promise<() => WorldHandle> {
+    switch (id) {
+      case 'lego': {
+        const [{ buildLegoWorld }, { createSurfaceSampler }] = await Promise.all([
+          import('./cdut-world-lego'), import('./cdut-surface-sampler'),
+        ])
+        return () => withSampler(createSurfaceSampler, sampler => buildLegoWorld(k, sampler, plants, depth))
+      }
+      case 'snow': {
+        const [{ buildSnowWorld }, { createSurfaceSampler }] = await Promise.all([
+          import('./cdut-world-snow'), import('./cdut-surface-sampler'),
+        ])
+        return () => withSampler(createSurfaceSampler, sampler => buildSnowWorld(k, sampler, plants, depth))
+      }
+      case 'holo': {
+        const { buildHoloWorld } = await import('./cdut-world-holo')
+        return () => buildHoloWorld(k)
+      }
+      case 'anime': {
+        const { buildAnimeWorld } = await import('./cdut-world-anime')
+        return () => buildAnimeWorld(k, plants, depth)
+      }
+      case 'autumn': {
+        const { buildAutumnWorld } = await import('./cdut-world-autumn')
+        return () => buildAutumnWorld(k, plants, depth)
+      }
+      case 'shanshui': {
+        const { buildShanshuiWorld } = await import('./cdut-world-shanshui')
+        return () => buildShanshuiWorld(k, plants, depth)
+      }
+      case 'papercut': {
+        const { buildPapercutWorld } = await import('./cdut-world-papercut')
+        return () => buildPapercutWorld(k, plants, depth)
+      }
+    }
+  }
+
+  function setStyle(id: CampusStyleId, onReady: () => void) {
+    const ticket = ++revision
+    if (disposed) return
+    const cached = worlds.get(id)
+    if (id === 'maquette' || cached) {
+      activate(id, cached)
+      onReady()
+      return
+    }
+    return loadBuilder(id).then((build) => {
+      if (ticket !== revision) return
+      const w = build()
+      if (id === 'anime' || id === 'snow' || id === 'autumn') addParticles(w.group, id)
+      w.group.traverse((o) => {
+        if (o instanceof T.Mesh && o.castShadow && !o.customDepthMaterial) o.customDepthMaterial = propDepth ??= new T.MeshDepthMaterial()
+      })
+      if (w.stats) {
+        stats.studs = w.stats.studs ?? 0
+        stats.roofStuds = w.stats.roofStuds ?? 0
+        stats.groundStuds = w.stats.groundStuds ?? 0
+        stats.legoBricks = w.stats.bricks ?? 0
+      }
+      worlds.set(id, w)
+      root.add(w.group)
+      activate(id, w)
+      onReady()
+    }).catch((error) => {
+      if (ticket === revision) throw error
+    })
+  }
+
+  function activate(id: CampusStyleId, world?: WorldHandle) {
+    if (world?.campusPaint !== active?.campusPaint) {
+      for (const mesh of k.meshes) {
+        mesh.material = mesh instanceof T.InstancedMesh
+          ? world?.campusPaint?.instances ?? k.instanceMaterial
+          : world?.campusPaint?.surface ?? k.material
+      }
+    }
+    if (active) active.group.visible = false
+    activeId = id
+    active = world
+    if (active) active.group.visible = true
+    // LEGO and Holo completely replace the smooth maquette geometry with true voxel bricks / X-ray CAD wireframes!
+    const replacesCampus = id === 'lego' || id === 'holo'
+    k.group.visible = !replacesCampus
+
+    // Every non-maquette style replaces smooth maquette spheres with bespoke sculptural 3D foliage
+    const customFoliage = id !== 'maquette'
+    for (const mesh of k.foliageMeshes) mesh.visible = !customFoliage
+
+    runningBuses = id === 'autumn' || id === 'snow' || id === 'lego'
     if (runningBuses && !fleet) busParts = buildFleet()
     if (fleet) fleet.visible = runningBuses
-    for (const mesh of k.foliageMeshes) mesh.visible = id !== 'lego' && id !== 'papercut'
   }
-  function update(time: number) {
+
+  function update(time: number, dusk = 0) {
+    if (active?.update) active.update(time, dusk)
     if (!runningBuses || !fleet || !busParts) return
+    const nParts = busParts.length
     for (let i = 0; i < routes.length; i++) {
-      const r = routes[i],
-        n = r.path.length - 1,
-        u = ((time * r.speed + r.offset) % 1) * n,
-        j = Math.floor(u)
-      const a = r.path[j],
-        b = r.path[j + 1],
-        t = u - j,
-        angle = Math.atan2(b.x - a.x, b.z - a.z)
+      const r = routes[i]
+      const n = r.path.length - 1
+      const u = ((time * r.speed + r.offset) % 1) * n
+      const j = Math.floor(u)
+      const a = r.path[j]
+      const b = r.path[j + 1]
+      const t = u - j
+      const angle = Math.atan2(b.x - a.x, b.z - a.z)
       q.setFromEuler(e.set(0, angle, 0))
-      for (let h = 0; h < busParts.length; h++) {
+      for (let h = 0; h < nParts; h++) {
         const part = busParts[h]
         p.set(part[3], part[4], part[5]).applyQuaternion(q)
         p.x += a.x + (b.x - a.x) * t
-        p.y += a.y
+        p.y += a.y + (activeId === 'lego' ? 0.04 : 0)
         p.z += a.z + (b.z - a.z) * t
-        fleet.setMatrixAt(i * busParts.length + h, m.compose(p, q, size.set(part[0], part[1], part[2])))
+        fleet.setMatrixAt(i * nParts + h, m.compose(p, q, size.set(part[0], part[1], part[2])))
       }
     }
     fleet.instanceMatrix.needsUpdate = true
   }
-  function dispose() {
+
+  function dispose(renderer: T.WebGLRenderer) {
+    disposed = true
+    revision++
+    propDepth?.dispose()
+    const ownedMats = new Set<T.Material>()
+    const ownedTex = new Set<T.Texture>()
+    for (const w of worlds.values()) {
+      w.textures?.forEach((t) => ownedTex.add(t))
+    }
     root.traverse((o) => {
-      if (o instanceof T.Mesh) o.geometry.dispose()
+      if (o instanceof T.Mesh || o instanceof T.LineSegments) {
+        o.geometry.dispose()
+        const mats = Array.isArray(o.material) ? o.material : [o.material]
+        for (const mat of mats) {
+          if (mat && !k.materials.has(mat)) ownedMats.add(mat)
+        }
+      }
       if (o instanceof T.InstancedMesh) o.dispose()
     })
+    for (const mat of ownedMats) {
+      // r186 sets this singleton on Standard materials internally, outside
+      // the builder's texture list. Release its upload on our exhibit renderer.
+      if (mat instanceof T.MeshStandardMaterial && renderer.properties.has(mat)) {
+        const props = renderer.properties.get(mat) as { uniforms?: { dfgLUT?: T.IUniform<T.Texture> } }
+        const lut = props.uniforms?.dfgLUT?.value
+        if (lut) ownedTex.add(lut)
+      }
+      mat.dispose()
+    }
+    for (const tex of ownedTex) tex.dispose()
     root.clear()
-    groups.clear()
+    worlds.clear()
     routes = []
-    active = fleet = undefined
+    active = fleet = busParts = undefined
   }
-  return { root, setStyle, update, dispose, stats }
+
+  return { root, setStyle, update, dispose, stats, builtWorlds: () => [...worlds.keys()] }
 }
