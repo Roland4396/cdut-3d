@@ -38,7 +38,7 @@ const obstacles: Obstacle[] = [
   ].map((r) => obstacle(r, 2)),
 ]
 const edge = lineClearance(survey.perimeter, true)
-type Plant = { x: number; z: number; r: number; tree: boolean; i: number }
+export type Plant = { x: number; z: number; r: number; tree: boolean; i: number }
 function clear(x: number, z: number, r: number) {
   if (!insidePolygon(x, z, survey.perimeter) || edge(x, z, r + 2)) return false
   return !obstacles.some(({ bounds: b, near, pad, r: poly, solid }) => {
@@ -77,6 +77,7 @@ export function plant(k: Kit) {
       items.push({ x, z, r, tree, i: placed++ })
     }
   }
+  k.layer = 1
   for (const { x, z, r, tree, i } of items) {
     k.owner = ''
     const h = tree ? r * 2.4 : 1 + r * 0.8,
@@ -109,6 +110,7 @@ export function plant(k: Kit) {
         k.stamp('leaf', x - dx * 0.39, z - dz * 0.39, 2 + h * 0.69, r * 0.98, r * 1.1, r * 0.98, c)
     }
   }
+  k.layer = 0
   // Separate post-generation audit: do not use the number of rejected samples.
   const collisions = items.filter(
     (p, i) =>
@@ -119,5 +121,6 @@ export function plant(k: Kit) {
     trees: items.filter((p) => p.tree).length,
     shrubs: items.filter((p) => !p.tree).length,
     collisions,
+    items,
   }
 }

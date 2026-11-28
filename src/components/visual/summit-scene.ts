@@ -3,8 +3,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { gsap } from 'gsap'
 import { shadowFilter } from './cdut-lighting'
 gsap.ticker.lagSmoothing(0)
+import { atmosphere } from './cdut-atmosphere'
+import { buildWave } from './cdut-build-wave'
 import { buildCampus } from './cdut-campus'
-import { survey, mapPoint, type P } from './cdut-layout'
+import { buildStyleProps } from './cdut-style-props'
+import { getCampusStyleMeta, type CampusStyleId } from '../../utils/campus-style'
+import { survey, type P } from './cdut-layout'
 import { byId, venues } from './cdut-guide'
 import { gateById, gatePoint, angle } from './cdut-gates'
 import { V, color } from './cdut-zone-kit'
@@ -13,6 +17,8 @@ export function createScene(
   host: HTMLElement,
   select: (id: string) => void,
   onPins: (pins: Pin[]) => void,
+  initialStyle: CampusStyleId = 'maquette',
+  initialTwilight = false,
 ) {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('webgl2', {
@@ -41,10 +47,33 @@ export function createScene(
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-10, 10, 8, -8, 0.1, 150)
   const { k, planting } = buildCampus()
-  scene.add(k.group)
   // Own both the ordinary and instanced depth-program variants. Three's
   // internal default shadow material otherwise survives renderer.dispose().
   const depth = new T.MeshDepthMaterial()
+  depth.onBeforeCompile = (s) => {
+    s.uniforms.uBuild = k.build
+    s.uniforms.uStyle = k.style
+    s.vertexShader =
+      'uniform float uBuild,uStyle; varying float vBuildVis;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+      vec4 _wp=vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+        _wp=instanceMatrix*_wp;
+      #endif
+      _wp=modelMatrix*_wp;
+      ${buildWave}`,
+      )
+    s.fragmentShader =
+      'varying float vBuildVis;\n' +
+      s.fragmentShader.replace(
+        '#include <clipping_planes_fragment>',
+        '#include <clipping_planes_fragment>\nif(vBuildVis<.04) discard;',
+      )
+  }
+  const styleProps = buildStyleProps(k, planting.items, depth)
+  scene.add(k.group, styleProps.root)
   k.meshes.forEach((mesh) => (mesh.customDepthMaterial = depth))
   const fill = new T.HemisphereLight(0xf6fbff, 0xb9bdb4, 1.63),
     sun = new T.DirectionalLight(0xfffaeb, 2.12)
@@ -340,27 +369,81 @@ export function createScene(
     queuedPins = true
   })
   controls.addEventListener('start', () => flight?.kill())
-  const mood = { v: 0 }
+  const mood = { v: +initialTwilight }
+  let currentStyle: CampusStyleId = 'maquette'
+  let buildTween: gsap.core.Tween | undefined
+
+  function applyAtmosphere(v: number) {
+    k.dusk.value = v
+    const { colors: c, values: n } = atmosphere[currentStyle]
+    fill.color.lerpColors(c[0], c[1], v)
+    fill.groundColor.lerpColors(c[2], c[3], v)
+    sun.color.lerpColors(c[4], c[5], v)
+    rim.color.lerpColors(c[6], c[7], v)
+    fill.intensity = n[0] + n[1] * v
+    sun.intensity = n[2] + n[3] * v
+    rim.intensity = n[4] + n[5] * v
+    shadow.opacity = n[6] + n[7] * v
+    renderer.toneMappingExposure = n[8] + n[9] * v
+    const power = n[10] + n[11] * v
+    for (let i = 0; i < lights.length; i++) lights[i].intensity = lights[i].userData.power * power
+  }
+
   function twilight(tw: boolean, instant = false) {
     moodTween?.kill()
+    if (instant) {
+      mood.v = +tw
+      applyAtmosphere(mood.v)
+      return
+    }
     moodTween = gsap.to(mood, {
       v: +tw,
-      duration: instant ? 0 : 1.15,
+      duration: 1.15,
       ease: 'power2.inOut',
       onUpdate() {
-        const v = mood.v
-        k.dusk.value = v
-        fill.intensity = 1.63 - 1.12 * v
-        fill.color.copy(color('#F6FBFF')).lerp(color('#95A9D5'), v)
-        fill.groundColor.copy(color('#B9BDB4')).lerp(color('#706B83'), v)
-        sun.intensity = 2.12 - 1.46 * v
-        sun.color.copy(color('#FFFAEB')).lerp(color('#F0BC96'), v)
-        rim.intensity = 0.55 + 0.24 * v
-        rim.color.copy(color('#D5E6EF')).lerp(color('#8BAAE3'), v)
-        shadow.opacity = 0.17 + 0.16 * v
-        lights.forEach((l) => (l.intensity = l.userData.power * v))
+        applyAtmosphere(mood.v)
       },
     })
+  }
+
+  function playBuildUp() {
+    buildTween?.kill()
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      k.build.value = 1
+      return
+    }
+    k.build.value = 0.02
+    let lastShadowStep = -1
+    buildTween = gsap.to(k.build, {
+      onUpdate() {
+        const step = Math.floor(k.build.value * 16)
+        if (step !== lastShadowStep) {
+          renderer.shadowMap.needsUpdate = true
+          lastShadowStep = step
+        }
+      },
+      value: 1,
+      duration: 2.35,
+      ease: 'power2.out',
+    })
+  }
+
+  function setStyle(id: CampusStyleId, animateLego = false) {
+    const previous = currentStyle
+    const prevCustomTrees = currentStyle === 'lego' || currentStyle === 'papercut'
+    currentStyle = id
+    k.style.value = getCampusStyleMeta(id).index
+    styleProps.setStyle(id)
+    const nextCustomTrees = id === 'lego' || id === 'papercut'
+    if (previous !== id && (prevCustomTrees || nextCustomTrees)) renderer.shadowMap.needsUpdate = true
+    applyAtmosphere(mood.v)
+    if (id === 'lego' && animateLego) playBuildUp()
+    else {
+      buildTween?.kill()
+      if (k.build.value < 1) renderer.shadowMap.needsUpdate = true
+      k.build.value = 1
+    }
+    styleProps.update(k.clock.value)
   }
   const ray = new T.Raycaster(),
     down = [0, 0]
@@ -400,7 +483,8 @@ export function createScene(
       fence = null
     }
     prev = t
-    k.clock.value = (t - t0) / 1000
+    k.clock.value = Math.max(0, t - t0) / 1000
+    styleProps.update(k.clock.value)
     controls.update()
     renderer.render(scene, camera)
     fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
@@ -410,6 +494,12 @@ export function createScene(
       queuedPins = false
     }
   }
+  setStyle(initialStyle)
+  // Three renders the shadow pass before setupLights() on the very first
+  // frame. Prime only the render state's light layout: the empty scene has
+  // no materials to compile or draw. Otherwise the next shadow refresh
+  // creates two redundant depth programs keyed to the now-populated rig.
+  renderer.compile(new T.Scene(), camera, scene)
   renderer.render(scene, camera)
   pins()
   raf = requestAnimationFrame(tick)
@@ -431,19 +521,26 @@ export function createScene(
     controls.dispose()
     flight?.kill()
     moodTween?.kill()
+    buildTween?.kill()
     renderer.domElement.removeEventListener('pointerdown', start)
     renderer.domElement.removeEventListener('pointerup', click)
+    styleProps.dispose()
     k.dispose()
     depth.dispose()
     for (const m of flags) {
       m.geometry.dispose()
       m.dispose()
     }
+    flags.length = 0
+    roofAnchors.clear()
     shadow.dispose()
     plane.geometry.dispose()
     sun.shadow.dispose()
     scene.clear()
     renderer.dispose()
+    // The context belongs exclusively to this removed canvas; also release
+    // Three's implementation-private fallback bindings.
+    renderer.forceContextLoss()
     renderer.domElement.remove()
     return metrics()
   }
@@ -451,8 +548,11 @@ export function createScene(
     fly,
     twilight,
     palette,
+    setStyle,
+    playBuildUp,
     planting,
     audit: () => ({
+      ...styleProps.stats,
       seated: roofAnchors.size - anchorMisses.size,
       missed: [...anchorMisses],
       flags: flags[0].count,
@@ -463,6 +563,8 @@ export function createScene(
     dispose,
     pose: () => ({
       shot,
+      style: currentStyle,
+      build: k.build.value,
       zoom: camera.zoom,
       target: controls.target.toArray(),
       flight: flight?.progress() ?? 1,

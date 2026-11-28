@@ -6,7 +6,16 @@ import Plan from './components/visual/CdutPlanSlice.vue'
 import { venues, groups, byId, quickViews, num } from './components/visual/cdut-guide'
 import type { CampusScene, Pin } from './components/visual/summit-scene'
 import { initCampusMood, campusMood, toggleCampusMood } from './utils/campus-mood'
+import {
+  CAMPUS_STYLES,
+  campusStyle,
+  getCampusStyleMeta,
+  initCampusStyle,
+  setCampusStyle,
+  type CampusStyleId,
+} from './utils/campus-style'
 initCampusMood()
+initCampusStyle()
 const mode = ref<'model' | 'plan' | 'clay'>('model'),
   selected = ref('museum'),
   hover = ref(''),
@@ -22,7 +31,8 @@ const host = ref<HTMLDivElement>(),
   browse = ref<HTMLDivElement>()
 const sheet = ref<InstanceType<typeof Plan>>()
 const active = computed(() => byId[selected.value]),
-  tw = computed(() => campusMood.value === 'twilight')
+  tw = computed(() => campusMood.value === 'twilight'),
+  styleMeta = computed(() => getCampusStyleMeta(campusStyle.value))
 let scene: CampusScene | undefined,
   dead = false
 const storageKey = 'cdut-atlas-visits-v1'
@@ -117,6 +127,17 @@ function resize() {
 }
 watch([mode, visits], () => scene?.palette(mode.value === 'clay', visits.value))
 watch(tw, () => scene?.twilight(tw.value))
+watch(campusStyle, (nextStyle) => {
+  if (mode.value === 'plan' && nextStyle !== 'maquette') mode.value = 'model'
+  scene?.setStyle(nextStyle, nextStyle === 'lego')
+})
+function chooseStyle(id: CampusStyleId) {
+  if (id === campusStyle.value && id === 'lego') {
+    scene?.playBuildUp()
+    return
+  }
+  setCampusStyle(id)
+}
 onMounted(async () => {
   window.addEventListener('resize', resize)
   window.addEventListener('keydown', key)
@@ -129,8 +150,8 @@ onMounted(async () => {
       host.value,
       (id) => select(id),
       (p) => (pins.value = p),
+      campusStyle.value, tw.value,
     )
-    scene.twilight(tw.value, true)
     scene.palette(mode.value === 'clay', visits.value)
     scene.fly(view.value, true)
     ready.value = true
@@ -138,6 +159,10 @@ onMounted(async () => {
     if (new URLSearchParams(location.search).has('audit'))
       (window as any).__cdut = {
         scene,
+        setStyle: (id: CampusStyleId) => setCampusStyle(id),
+        get style() {
+          return campusStyle.value
+        },
         get state() {
           return { ...visits.value }
         },
@@ -153,13 +178,19 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   dead = true
   scene?.dispose()
+  if ((window as any).__cdut?.scene === scene) delete (window as any).__cdut
+  scene = undefined
   window.removeEventListener('resize', resize)
   window.removeEventListener('keydown', key)
   document.removeEventListener('fullscreenchange', fullscreenChange)
 })
 </script>
 <template>
-  <div class="atlas" :class="{ night: tw, immersive, 'folio-open': folio, 'is-plan': mode === 'plan' }">
+  <div
+    class="atlas"
+    :class="{ night: tw, immersive, 'folio-open': folio, 'is-plan': mode === 'plan' }"
+    :data-style="campusStyle"
+  >
     <header class="topbar">
       <a class="brand" href="#exhibit" @click.prevent="bringBack" aria-label="返回成都主校区全景">
         <span class="brand-symbol"><Icon name="strata" :size="27" /></span>
@@ -230,7 +261,11 @@ onBeforeUnmount(() => {
             <div class="eyebrow">
               <i />
               {{
-                mode === 'plan' ? 'SURVEY DRAWING' : mode === 'clay' ? 'VISIT JOURNAL' : 'CAMPUS MAQUETTE'
+                mode === 'plan'
+                  ? 'SURVEY DRAWING'
+                  : mode === 'clay'
+                    ? 'VISIT JOURNAL'
+                    : styleMeta.en
               }}
               <span>/</span>
               CHENGDU
@@ -295,6 +330,39 @@ onBeforeUnmount(() => {
               {{ l }}
             </span>
             <b>{{ num(lit) }} / {{ num(venues.length) }}</b>
+          </div>
+          <div v-if="mode !== 'plan' && campusStyle === 'shanshui'" class="ink-seal" aria-hidden="true">
+            <span>成理</span>
+          </div>
+          <div
+            v-if="mode !== 'plan' && ready"
+            class="style-dock"
+            role="group"
+            aria-label="风格工坊"
+          >
+            <span class="style-dock__tag">风格</span>
+            <button
+              v-for="s in CAMPUS_STYLES"
+              :key="s.id"
+              type="button"
+              :class="{ chosen: campusStyle === s.id }"
+              :aria-pressed="campusStyle === s.id"
+              :style="{ '--st-accent': s.accent }"
+              @click="chooseStyle(s.id)"
+            >
+              <i />
+              {{ s.short }}
+            </button>
+            <button
+              v-if="campusStyle === 'lego'"
+              type="button"
+              class="style-dock__action"
+              aria-label="重新拼装"
+              title="重新拼装"
+              @click="scene?.playBuildUp()"
+            >
+              重新拼装
+            </button>
           </div>
           <div class="map-key">
             <div class="compass">

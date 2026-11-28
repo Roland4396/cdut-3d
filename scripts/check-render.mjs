@@ -4,7 +4,13 @@ import assert from 'node:assert/strict'
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || '/usr/bin/google-chrome',
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-gpu-watchdog'],
+  // This is a draw/program audit, not a compositor throughput benchmark.
+  // Keep headless SwiftShader within the memory budget of a small CI worker.
+  args: [
+    '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-gpu-watchdog',
+    '--in-process-gpu', '--disable-gpu-compositing', '--disable-gpu-rasterization',
+    '--renderer-process-limit=1', '--num-raster-threads=1',
+  ],
 })
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
@@ -36,15 +42,7 @@ try {
     const gl = document.querySelector('canvas').getContext('webgl2')
     const pixels = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4)
     const fingerprint = () => {
-      gl.readPixels(
-        0,
-        0,
-        gl.drawingBufferWidth,
-        gl.drawingBufferHeight,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        pixels,
-      )
+      gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
       let value = 2166136261
       for (let i = 0; i < pixels.length; i += 97) value = Math.imul(value ^ pixels[i], 16777619)
       return (value >>> 0).toString(16)
@@ -62,12 +60,40 @@ try {
       allFlags = change(2),
       audit = scene.audit(),
       plasterAgain = change(0)
+    // Preserve the pixel repeatability check before the style / mood cycle.
+    const pixelsAtRest = { plaster: plasterPixels, celadon: celadonPixels, plasterAgain: fingerprint() }
+    const editions = {}
+    for (const id of [
+      'maquette',
+      'lego',
+      'shanshui',
+      'anime',
+      'papercut',
+      'holo',
+      'autumn',
+      'snow',
+      'maquette',
+    ]) {
+      scene.setStyle(id)
+      if (id === 'lego') scene.playBuildUp()
+      scene.twilight(false, true)
+      scene.palette(false, {})
+      scene.render() // refresh the cached shadow map if the planting ensemble changed
+      editions[id] = measure()
+      scene.twilight(true, true)
+      change(2)
+      scene.twilight(false, true)
+    }
+    const end = measure()
     return {
       renderer: gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),
       steady,
       normalAllVisited,
       plasterAgain,
-      pixels: { plaster: plasterPixels, celadon: celadonPixels, plasterAgain: fingerprint() },
+      pixels: pixelsAtRest,
+      editions,
+      end,
+      studs: scene.audit().roofStuds,
       plaster,
       celadon,
       allFlags,
@@ -76,7 +102,16 @@ try {
       released: scene.dispose(),
     }
   })
-  assert.ok(result.steady.calls <= 112)
+  assert.ok(result.steady.calls <= 93)
+  assert.equal(result.steady.programs, 6)
+  for (const [id, m] of Object.entries(result.editions)) {
+    assert.ok(m.calls <= result.steady.calls + 6, id + ': draw budget')
+    assert.equal(m.compileShader, result.steady.compileShader, id + ': new shader')
+    assert.equal(m.linkProgram, result.steady.linkProgram, id + ': new program')
+  }
+  assert.equal(result.end.compileShader, result.steady.compileShader)
+  assert.equal(result.end.linkProgram, result.steady.linkProgram)
+  assert.ok(result.studs > 0)
   for (const state of [result.plaster, result.celadon, result.allFlags]) {
     assert.equal(state.compileShader, result.steady.compileShader)
     assert.equal(state.linkProgram, result.steady.linkProgram)

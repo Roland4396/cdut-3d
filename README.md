@@ -33,6 +33,8 @@
   - **自然博物与东风渠中轴**：成都自然博物馆（成都理工大学博物馆）六座斜折花岗岩体、冲孔地层光幕、悬挑恐龙玻璃廊桥与镜面水池；东风渠斜坡护岸与白鳍现代人行桥等四座跨渠通道；大礼堂鼓形体量。
   - **砚湖与 1956–1965 苏式历史红砖核心区**：架空白色方柱立于翠绿砚湖之上的水上图书馆（含双露天中庭）、湖心岛六角亭「如许亭」与拱桥石堤；桐荫路沿线第一至第八教学楼、行政楼围合院落与红砖白柱坡屋顶历史建筑群；第九教学楼圆厅与高架连廊；西大门双立柱、双语校铭与校名石。
   - **东区大圆环与科研体育组团**：东区新图书馆弧形立面、竖向遮阳格栅与穹顶天窗；东一教学楼折翼体量；重檐歇山顶「岭南阁」；地质灾害防治与地质环境保护国家重点实验室开放式八柱钢网架挑棚；西区与香樟两大标准田径场、球场标线、看台及松林/香樟/银杏/芙蓉等生活组团。
+- **风格工坊 · 8 大程序化视觉版本（零着色器重编译，支持 `?style=` 直达）**：
+  - `maquette` 建筑沙盘（默认） · [`?style=lego`](https://cqu-activity.com/cdut/?style=lego) **乐高积木（含真实屋顶/草坪凸起颗粒与逐层拼装动画）** · [`?style=shanshui`](https://cqu-activity.com/cdut/?style=shanshui) **宋画青绿山水** · [`?style=anime`](https://cqu-activity.com/cdut/?style=anime) **动漫手绘赛璐璐** · [`?style=papercut`](https://cqu-activity.com/cdut/?style=papercut) **纸雕夜灯** · [`?style=holo`](https://cqu-activity.com/cdut/?style=holo) **赛博全息蓝图** · [`?style=autumn`](https://cqu-activity.com/cdut/?style=autumn) **金秋银杏（含「小白龙」校车）** · [`?style=snow`](https://cqu-activity.com/cdut/?style=snow) **冬日初雪（含「小白龙」校车）**。
 - **七处校园出入口**：西大门、中门（北2门）、东大门、后校门（北3门）、南门各有独立轴测图版；北1门与西南1门作为围界细部收入模型和蓝图。[校门测绘索引与照片来源](docs/gate-survey.md)。
 - **双光影心境（日光档案 & 蓉城暮色）**：一键切换博物馆档案日光与暖金暮色夜景——自然博物馆冲孔地层、教学楼与宿舍暖窗、水上图书馆与东区图书馆穹顶同步点亮。
 - **平面蓝图 + 联动 3D 轴测视窗**：北向 1:2500 测绘蓝图支持平滑缩放与拖拽，34 个地标标注经几何算法零重叠排布，悬停高亮建筑群组，右下角实时联动 3D 轴测小窗。
@@ -62,16 +64,21 @@
 
 [查看七处校门近景与测绘方位总表](docs/verification/10-cdut-perimeter-register.png)
 
+### 风格工坊 · 八版材质与光影图鉴 / Style Studio Gallery
+
+![成都理工大学 风格工坊 8 版全览](docs/verification/11-cdut-style-gallery.png)
+
 ## 实测渲染与几何指标 / Verified Chrome Metrics
 
-以下数据均在生产构建（`VITE_BASE=/cdut-3d/`）下通过真实 Google Chrome（WebGL2，未降低 DPR、未删减几何细节）实测采集，详见 [校门升级与核验说明](docs/gate-survey.md) 与 [metrics.json](docs/verification/metrics.json)：
+以下数据均在生产构建（`VITE_BASE=/cdut-3d/`）下通过真实 Google Chrome（WebGL2，未降低 DPR、未删减几何细节）实测采集，详见 [style-studio-metrics.json](docs/verification/style-studio-metrics.json) 与 [metrics.json](docs/verification/metrics.json)：
 
-| 场景状态 / Scene State | Draw Calls | Triangles | Shader Programs | Geometries | Textures |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| 实景彩模 · 全景稳态 | **93** | 179,558 | **6** | 93 | 3 |
-| 足迹沙盘 · 全素胚白模 | **93** | 179,558 | **6** | 93 | 3 |
-| 足迹沙盘 · 点亮全部 34 面黄铜旗 | **97** (`+4`) | 184,590 | **6** (`0` 重编译) | 97 | 3 |
-| 组件销毁释放后 (`dispose`) | — | — | **0** | **0** | **0** |
+| 场景状态 / Scene State | Draw Calls | Triangles | Shader Programs | 切风格重编译 |
+| :--- | ---: | ---: | ---: | ---: |
+| 建筑沙盘（Maquette）稳态 | **71** | 179,558 | **6** | **0** |
+| 乐高积木 / 纸雕夜灯（实景颗粒与折纸树） | **63 / 62** | — | **6** | **0** |
+| 青绿山水 / 动漫手绘 / 赛博全息 / 金秋 / 初雪 | **72 – 73** | — | **6** | **0** |
+| 足迹沙盘 · 点亮全部 34 面黄铜旗 | **+4** | — | **6** | **0** |
+| 组件销毁释放后 (`dispose`) | — | — | **0**（0 几何体 / 0 纹理 / 0 GL 缓冲残留） | — |
 
 - **植被防穿模审计**：确定性排布 **104 棵乔木 + 210 簇灌木**，与建筑轮廓、道路、渠岸、边界及邻近植被 **0 碰撞**。
 - **蓝图标注防重叠审计**：运行 `node scripts/check-plan.mjs` 验证全图 **34 个标注框**：**0 标签重叠、0 锚点遮挡、0 边界裁切**。

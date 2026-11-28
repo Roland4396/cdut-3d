@@ -1,0 +1,554 @@
+{
+  "chrome": "154.0.8037.57",
+  "backend": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "base": "/cdut-3d/",
+  "cssViewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "measurement": "Supplied Style Studio working tree, not the previous six-program pre-Studio release. All per-edition draws are steady overview model frames (no flags); cold cycle starts in maquette on the same context. Compile/link counts are instrumented WebGL2 calls. Counts after dispose are Three renderer.info; context loss additionally releases renderer-private fallback bindings. Completed runs only. Host memory-pressure terminations during QA were retried.",
+  "before": {
+    "overview": {
+      "maquette": {
+        "calls": 95,
+        "triangles": 179558,
+        "programs": 6,
+        "geometries": 95,
+        "textures": 3,
+        "compileShader": 12,
+        "linkProgram": 6
+      },
+      "lego": {
+        "calls": 68,
+        "triangles": 243682,
+        "programs": 13,
+        "geometries": 103,
+        "textures": 5,
+        "compileShader": 26,
+        "linkProgram": 13
+      },
+      "shanshui": {
+        "calls": 107,
+        "triangles": 179582,
+        "programs": 15,
+        "geometries": 104,
+        "textures": 6,
+        "compileShader": 30,
+        "linkProgram": 15
+      },
+      "anime": {
+        "calls": 97,
+        "triangles": 180598,
+        "programs": 17,
+        "geometries": 105,
+        "textures": 6,
+        "compileShader": 34,
+        "linkProgram": 17
+      },
+      "papercut": {
+        "calls": 64,
+        "triangles": 136966,
+        "programs": 20,
+        "geometries": 110,
+        "textures": 6,
+        "compileShader": 40,
+        "linkProgram": 20
+      },
+      "holo": {
+        "calls": 121,
+        "triangles": 182854,
+        "programs": 24,
+        "geometries": 115,
+        "textures": 6,
+        "compileShader": 48,
+        "linkProgram": 24
+      },
+      "autumn": {
+        "calls": 108,
+        "triangles": 183542,
+        "programs": 27,
+        "geometries": 120,
+        "textures": 6,
+        "compileShader": 54,
+        "linkProgram": 27
+      },
+      "snow": {
+        "calls": 108,
+        "triangles": 183062,
+        "programs": 27,
+        "geometries": 121,
+        "textures": 6,
+        "compileShader": 54,
+        "linkProgram": 27
+      },
+      "returned": {
+        "calls": 95,
+        "triangles": 179558,
+        "programs": 27,
+        "geometries": 121,
+        "textures": 6,
+        "compileShader": 54,
+        "linkProgram": 27
+      }
+    },
+    "cycle": {
+      "shaderCompiles": 42,
+      "programLinks": 21
+    },
+    "disposed": {
+      "geometries": 0,
+      "textures": 1,
+      "programs": 2
+    },
+    "layout": {
+      "1440": {
+        "states": 16,
+        "maxPageOverflowPx": 0,
+        "maxDockOverflowPx": 0,
+        "dockIntersections": {}
+      },
+      "390": {
+        "states": 16,
+        "maxPageOverflowPx": 0,
+        "maxDockOverflowPx": 131,
+        "dockIntersections": {
+          "2-maquette": [
+            ".swatches"
+          ],
+          "2-lego": [
+            ".swatches"
+          ],
+          "2-shanshui": [
+            ".swatches"
+          ],
+          "2-anime": [
+            ".swatches"
+          ],
+          "2-papercut": [
+            ".swatches"
+          ],
+          "2-holo": [
+            ".swatches"
+          ],
+          "2-autumn": [
+            ".swatches"
+          ],
+          "2-snow": [
+            ".swatches"
+          ]
+        }
+      }
+    },
+    "consoleAndPageErrors": []
+  },
+  "after": {
+    "overview": {
+      "maquette": {
+        "calls": 71,
+        "triangles": 179558,
+        "programs": 6,
+        "geometries": 71,
+        "textures": 3,
+        "compileShader": 12,
+        "linkProgram": 6
+      },
+      "lego": {
+        "calls": 63,
+        "triangles": 222018,
+        "programs": 6,
+        "geometries": 79,
+        "textures": 4,
+        "compileShader": 12,
+        "linkProgram": 6
+      },
+      "shanshui": {
+        "calls": 72,
+        "triangles": 179570,
+        "programs": 6,
+        "geometries": 80,
+        "textures": 4,
+        "compileShader": 12,
+        "linkProgram": 6
+      },
+      "anime": {
+        "calls": 72,
+        "triangles": 184758,
+        "programs": 6,
+        "geometries": 81,
+        "textures": 4,
+        "compileShader": 12,
+        "linkProgram": 6
+      },
+      "papercut": {
+        "calls": 62,
+        "triangles": 137158,
+        "programs": 6,
+        "geometries": 84,
+        "textures": 4,
+        "compileShader": 12,
+        "linkProgram": 6
+      },
+      "holo": {
+        "calls": 73,
+        "triangles": 180758,
+        "programs": 6,
+        "geometries": 86,
+        "textures": 4,
+        "compileShader": 12,
+        "linkProgram": 6
+      },
+      "autumn": {
+        "calls": 73,
+        "triangles": 186102,
+        "programs": 6,
+        "geometries": 88,
+        "textures": 4,
+        "compileShader": 12,
+        "linkProgram": 6
+      },
+      "snow": {
+        "calls": 73,
+        "triangles": 183062,
+        "programs": 6,
+        "geometries": 89,
+        "textures": 4,
+        "compileShader": 12,
+        "linkProgram": 6
+      },
+      "returned": {
+        "calls": 71,
+        "triangles": 179558,
+        "programs": 6,
+        "geometries": 89,
+        "textures": 4,
+        "compileShader": 12,
+        "linkProgram": 6
+      }
+    },
+    "cycle": {
+      "shaderCompiles": 0,
+      "programLinks": 0
+    },
+    "disposed": {
+      "geometries": 0,
+      "textures": 0,
+      "programs": 0
+    },
+    "layout": {
+      "1440": {
+        "states": 16,
+        "maxPageOverflowPx": 0,
+        "maxDockOverflowPx": 0,
+        "dockIntersections": {}
+      },
+      "390": {
+        "states": 16,
+        "maxPageOverflowPx": 0,
+        "maxDockOverflowPx": 0,
+        "dockIntersections": {}
+      }
+    },
+    "minimumDockTextContrast": {
+      "1440": {
+        "maquette-day": 6.224374044720358,
+        "lego-day": 5.747566411138501,
+        "shanshui-day": 6.224374044720358,
+        "anime-day": 6.224374044720358,
+        "papercut-day": 6.224374044720358,
+        "holo-day": 7.586845165118616,
+        "autumn-day": 6.224374044720358,
+        "snow-day": 6.224374044720358,
+        "maquette-night": 7.040465955655521,
+        "lego-night": 7.040465955655521,
+        "shanshui-night": 7.040465955655521,
+        "anime-night": 7.040465955655521,
+        "papercut-night": 7.040465955655521,
+        "holo-night": 7.586845165118616,
+        "autumn-night": 7.040465955655521,
+        "snow-night": 7.040465955655521
+      },
+      "390": {
+        "maquette-day": 6.224374044720358,
+        "lego-day": 5.747566411138501,
+        "shanshui-day": 6.224374044720358,
+        "anime-day": 6.224374044720358,
+        "papercut-day": 6.224374044720358,
+        "holo-day": 7.586845165118616,
+        "autumn-day": 6.224374044720358,
+        "snow-day": 6.224374044720358,
+        "maquette-night": 7.040465955655521,
+        "lego-night": 7.040465955655521,
+        "shanshui-night": 7.040465955655521,
+        "anime-night": 7.040465955655521,
+        "papercut-night": 7.040465955655521,
+        "holo-night": 7.586845165118616,
+        "autumn-night": 7.040465955655521,
+        "snow-night": 7.040465955655521
+      }
+    },
+    "build": {
+      "buildStart": 0.02,
+      "buildEnd": 1
+    },
+    "anchorAudit": {
+      "roofStuds": 483,
+      "groundStuds": 797,
+      "seated": 34,
+      "missed": [],
+      "flags": 34,
+      "pointLights": 8,
+      "shadowPointLights": 0
+    },
+    "deepLinks": [
+      [
+        "?audit=1&style=lego",
+        "lego",
+        "lego",
+        "乐高"
+      ],
+      [
+        "?audit=1&style=shanshui",
+        "shanshui",
+        "shanshui",
+        "青绿"
+      ],
+      [
+        "?audit=1&style=holo",
+        "holo",
+        "holo",
+        "全息"
+      ]
+    ],
+    "consoleAndPageErrors": [],
+    "additionalTextContrast": {
+      "1440": {
+        "maquette-day": [
+          ".landmark b",
+          5.0467466724543835
+        ],
+        "lego-day": [
+          ".landmark b",
+          5.0467466724543835
+        ],
+        "shanshui-day": [
+          ".landmark b",
+          5.0467466724543835
+        ],
+        "anime-day": [
+          ".landmark b",
+          5.0467466724543835
+        ],
+        "papercut-day": [
+          ".landmark b",
+          5.0467466724543835
+        ],
+        "holo-day": [
+          ".landmark b",
+          5.318272152463828
+        ],
+        "autumn-day": [
+          ".landmark b",
+          5.0467466724543835
+        ],
+        "snow-day": [
+          ".landmark b",
+          5.0467466724543835
+        ],
+        "maquette-night": [
+          ".landmark b",
+          4.781065191417792
+        ],
+        "lego-night": [
+          ".landmark b",
+          4.781065191417792
+        ],
+        "shanshui-night": [
+          ".landmark b",
+          4.781065191417792
+        ],
+        "anime-night": [
+          ".landmark b",
+          4.781065191417792
+        ],
+        "papercut-night": [
+          ".landmark b",
+          4.781065191417792
+        ],
+        "holo-night": [
+          ".landmark b",
+          5.318272152463828
+        ],
+        "autumn-night": [
+          ".landmark b",
+          4.781065191417792
+        ],
+        "snow-night": [
+          ".landmark b",
+          4.781065191417792
+        ]
+      },
+      "390": {
+        "maquette-day": [
+          ".mode-nav button",
+          5.497302755008083
+        ],
+        "lego-day": [
+          ".mode-nav button",
+          5.497302755008083
+        ],
+        "shanshui-day": [
+          ".mode-nav button",
+          5.497302755008083
+        ],
+        "anime-day": [
+          ".mode-nav button",
+          5.497302755008083
+        ],
+        "papercut-day": [
+          ".mode-nav button",
+          5.497302755008083
+        ],
+        "holo-day": [
+          ".mode-nav button",
+          6.736146385361743
+        ],
+        "autumn-day": [
+          ".mode-nav button",
+          5.497302755008083
+        ],
+        "snow-day": [
+          ".mode-nav button",
+          5.497302755008083
+        ],
+        "maquette-night": [
+          ".campus-view-switch button span",
+          5.604995226690738
+        ],
+        "lego-night": [
+          ".campus-view-switch button span",
+          5.604995226690738
+        ],
+        "shanshui-night": [
+          ".campus-view-switch button span",
+          5.604995226690738
+        ],
+        "anime-night": [
+          ".campus-view-switch button span",
+          5.604995226690738
+        ],
+        "papercut-night": [
+          ".campus-view-switch button span",
+          5.604995226690738
+        ],
+        "holo-night": [
+          ".mode-nav button",
+          6.736146385361743
+        ],
+        "autumn-night": [
+          ".campus-view-switch button span",
+          5.604995226690738
+        ],
+        "snow-night": [
+          ".campus-view-switch button span",
+          5.604995226690738
+        ]
+      }
+    },
+    "teardownGL": {
+      "createTexture": 8,
+      "deleteTexture": 4,
+      "createProgram": 6,
+      "deleteProgram": 6,
+      "createBuffer": 572,
+      "deleteBuffer": 572,
+      "contextLost": true
+    },
+    "snowTwilightAllFlagsClay": {
+      "calls": 77,
+      "programs": 6,
+      "compileShader": 12,
+      "linkProgram": 6
+    },
+    "pointerInput": {
+      "1440": {
+        "clayLegoReplayReducedMotion": [
+          "clay",
+          "lego",
+          1
+        ],
+        "plan": "plan",
+        "returned": [
+          "model",
+          "maquette",
+          "?audit=1"
+        ]
+      },
+      "390": {
+        "clayLegoReplayReducedMotion": [
+          "clay",
+          "lego",
+          1
+        ],
+        "plan": "plan",
+        "returned": [
+          "model",
+          "maquette",
+          "?audit=1"
+        ]
+      }
+    }
+  },
+  "checks": {
+    "plan": {
+      "labels": 34,
+      "overlaps": 0,
+      "dots": 0,
+      "clips": 0
+    },
+    "gates": {
+      "gates": 7,
+      "landmarkGates": 5,
+      "buildingCollisions": 0,
+      "uniquePlates": 34
+    },
+    "productionBuild": "VITE_BASE=/cdut-3d/ npm run build",
+    "gallery": {
+      "path": "11-cdut-style-gallery.png",
+      "width": 3014,
+      "height": 3494,
+      "plates": [
+        "lego",
+        "shanshui",
+        "anime (twilight)",
+        "papercut (twilight)",
+        "holo",
+        "autumn",
+        "snow",
+        "lego / water library"
+      ]
+    },
+    "playwrightRender": {
+      "passed": true,
+      "clayFingerprints": {
+        "plaster": "28219353",
+        "celadon": "5d0480bf",
+        "plasterAgain": "28219353"
+      },
+      "plantingCollisions": 0,
+      "allVisitedFlags": 34,
+      "drawsWithAllFlags": 75
+    }
+  },
+  "methodNotes": [
+    "Draw calls are steady overview model frames on the same 1440 × 900 CSS viewport, not transient shadow-refresh frames. The historical pre-Studio maquette budget was 93.",
+    "Three geometries/textures/programs are live counts, not cumulative allocations. Raw GL texture create/delete totals additionally include renderer-private placeholders released by context loss.",
+    "Dock bounds were checked against map key, camera tools, swatches, sheet title and camera preset controls in model and Clay in all eight editions. Day/night dock and additional text contrast use computed sRGB colors.",
+    "Cold deep links were opened in real Chrome; each row records URL, application style, scene style and selected pill."
+  ]
+}
